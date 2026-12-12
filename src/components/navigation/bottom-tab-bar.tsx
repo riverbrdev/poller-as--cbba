@@ -44,7 +44,7 @@ type BottomTabBarProps = {
 /**
  * Barra de pestañas fija abajo, solo en celular (en computadora la navegación está en el header).
  * Queda al alcance del pulgar y siempre visible, salvo cuando el teclado está abierto.
- * No se monta en calificar, login, registro ni onboarding: ahí el botón de enviar es lo único abajo.
+ * No se monta en calificar, sugerir, admin, login, registro ni onboarding: ahí el botón de enviar es lo único abajo.
  */
 export function BottomTabBar({ account }: BottomTabBarProps) {
   const pathname = usePathname();

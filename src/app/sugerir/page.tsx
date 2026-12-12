@@ -5,7 +5,6 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ChevronLeft } from "lucide-react";
 import { suggestRestaurantAction } from "@/app/_actions/suggestion";
-import { AppTabBar } from "@/app/_components/app-tab-bar";
 import { HeaderAccount } from "@/app/_components/header-account";
 import { ParticipateLink, SiteHeader } from "@/components/home/site-header";
 import { RANKING_HREF } from "@/components/navigation/routes";
@@ -23,6 +22,7 @@ export const metadata: Metadata = {
   openGraph: { title: TITLE, description: SUGGESTION_TEXT.lead, type: "website" },
 };
 
+// Sin la barra de pestañas, como en calificar: al soltar un campo reaparecería justo sobre "Enviar" y taparía el toque.
 export default function SuggestPage() {
   return (
     <div className="flex min-h-screen flex-col bg-cream text-ink">
@@ -44,7 +44,6 @@ export default function SuggestPage() {
           </Suspense>
         </section>
       </main>
-      <AppTabBar />
     </div>
   );
 }
