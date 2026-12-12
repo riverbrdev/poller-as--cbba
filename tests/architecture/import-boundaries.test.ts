@@ -13,6 +13,8 @@ describe("límites entre capas", () => {
     ["src/app/page.tsx", "@/infrastructure/db"],
     ["src/app/api/x/route.ts", "../../../infrastructure/db"],
     ["src/app/page.tsx", "drizzle-orm"],
+    ["src/app/page.tsx", "@vercel/blob"],
+    ["src/application/suggestion/x.ts", "sharp"],
     ["src/components/card.tsx", "@/infrastructure/db"],
     ["src/components/card.tsx", "@/composition/container"],
     ["src/domain/ranking.ts", "zod"],

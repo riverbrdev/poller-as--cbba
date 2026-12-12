@@ -16,6 +16,9 @@ const dataAndVendorPackages = [
   "@upstash/*",
   "next-auth",
   "next-auth/*",
+  "@vercel/blob",
+  "@vercel/blob/*",
+  "sharp",
 ];
 const noInfrastructureMessage =
   "app/ y components/ no acceden a infraestructura: usa un caso de uso de application/ vía composition/.";
