@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { RESTAURANTS_CACHE_TAG } from "@/app/_data/restaurants";
 import { fieldErrorsFrom, restaurantDetailsSchema } from "@/app/_lib/suggestion-schemas";
+import { isUploadablePhoto } from "@/domain/restaurant/photo";
 import type { ReviewState } from "@/components/admin/review-state";
 import { splitError } from "@/components/suggestion/form-state";
 import { auth } from "@/composition/auth";
@@ -13,7 +14,10 @@ import { useCases } from "@/composition/container";
 // Una acción se puede llamar sin pasar por la página: cada caso de uso vuelve a comprobar que sea admin.
 
 const suggestionIdSchema = z.object({ suggestionId: z.uuid() });
-const approvalSchema = restaurantDetailsSchema.extend(suggestionIdSchema.shape);
+const approvalSchema = restaurantDetailsSchema.extend({
+  ...suggestionIdSchema.shape,
+  photo: z.instanceof(File).refine(isUploadablePhoto).optional(),
+});
 
 const UNEXPECTED: ReviewState = { status: "error", fieldErrors: {}, error: "unexpected" };
 
@@ -40,11 +44,17 @@ export async function approveSuggestionAction(formData: FormData): Promise<Revie
   const adminUserId = await requireUserId();
   const parsed = approvalSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
-    const fieldErrors = fieldErrorsFrom(parsed.error.issues);
-    return Object.keys(fieldErrors).length > 0 ? { status: "error", fieldErrors, error: null } : UNEXPECTED;
+    const { issues } = parsed.error;
+    const fieldErrors = fieldErrorsFrom(issues);
+    const photoError = issues.some((issue) => issue.path[0] === "photo") ? "invalid_photo" : null;
+    return Object.keys(fieldErrors).length > 0 || photoError
+      ? { status: "error", fieldErrors, error: photoError }
+      : UNEXPECTED;
   }
 
-  const result = await orNull(useCases.approveSuggestion({ adminUserId, ...parsed.data }));
+  const { photo: file, ...details } = parsed.data;
+  const photo = file && new Uint8Array(await file.arrayBuffer());
+  const result = await orNull(useCases.approveSuggestion({ ...details, adminUserId, photo }));
   if (!result) {
     return UNEXPECTED;
   }

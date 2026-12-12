@@ -26,6 +26,17 @@ export const REVIEW_TEXT = {
   cancel: "Cancelar",
 } as const;
 
+export const PHOTO_TEXT = {
+  label: "Foto",
+  optional: "(opcional)",
+  choose: "Elegir foto",
+  change: "Cambiar",
+  remove: "Quitar",
+  preparing: "Preparando…",
+  previewAlt: "Vista previa de la foto elegida",
+  invalid: "Usa una foto JPG, PNG o WebP de hasta 10 MB.",
+} as const;
+
 const OUTCOME_TEXT: Record<ReviewOutcome, (name: string) => string> = {
   approved: (name) => `«${name}» ya está publicada.`,
   rejected: (name) => `Rechazaste «${name}».`,
@@ -35,6 +46,8 @@ const OUTCOME_TEXT: Record<ReviewOutcome, (name: string) => string> = {
 export const outcomeMessage = (outcome: ReviewOutcome, name: string) => OUTCOME_TEXT[outcome](name);
 
 const REVIEW_ERRORS: Record<string, string> = {
+  invalid_photo: PHOTO_TEXT.invalid,
+  photo_upload_failed: "No pudimos subir la foto. Inténtalo de nuevo o quítala para publicar sin foto.",
   slug_unavailable: "Ya hay muchas pollerías con ese nombre en esa zona. Agrega algo que la distinga, como la calle.",
 };
 

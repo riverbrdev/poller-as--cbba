@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { ExternalLink, MapPin, Search } from "lucide-react";
 import { mapsSearchUrl } from "@/domain/restaurant/maps-search";
 import { FormAlert } from "@/components/suggestion/form-alert";
@@ -8,6 +9,7 @@ import type { RestaurantFieldValues } from "@/components/suggestion/form-state";
 import { RestaurantFields } from "@/components/suggestion/restaurant-fields";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { REVIEW_TEXT, reviewErrorMessage } from "./messages";
+import { PhotoPicker } from "./photo-picker";
 import type { ReviewAction, ReviewOutcome, ReviewState } from "./review-state";
 
 export type PendingSuggestion = {
@@ -41,10 +43,20 @@ export function SuggestionCard({ suggestion, approve, reject, onSettled }: Sugge
     mapsUrl: suggestion.mapsUrl ?? "",
   });
   const [confirmingReject, setConfirmingReject] = useState(false);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   const decide = async (_state: ReviewState, { kind, formData }: Decision): Promise<ReviewState> => {
-    const result = await (kind === "approve" ? approve(formData) : reject(formData));
+    let result: ReviewState;
+    try {
+      result = await (kind === "approve" ? approve(formData) : reject(formData));
+    } catch (error) {
+      // Los avisos internos de Next (redirigir, página inexistente) siguen su camino. Si se cortó la conexión
+      // o el envío no llegó, la ficha queda abierta con lo corregido.
+      unstable_rethrow(error);
+      return { status: "error", fieldErrors: {}, error: formData.has("photo") ? "photo_upload_failed" : "unexpected" };
+    }
     if (result.status === "settled") {
       onSettled(result.outcome, kind === "approve" ? values.name.trim() : suggestion.name);
     }
@@ -62,6 +74,9 @@ export function SuggestionCard({ suggestion, approve, reject, onSettled }: Sugge
 
   const send = (kind: Decision["kind"], form: HTMLFormElement) => {
     const formData = new FormData(form);
+    if (kind === "approve" && photo) {
+      formData.set("photo", photo);
+    }
     startTransition(() => dispatch({ kind, formData }));
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -96,6 +111,7 @@ export function SuggestionCard({ suggestion, approve, reject, onSettled }: Sugge
           errors={state.status === "error" ? state.fieldErrors : {}}
           onChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))}
         />
+        <PhotoPicker disabled={locked} onChange={setPhoto} onBusyChange={setPreparingPhoto} />
         {state.status === "error" && state.error ? <FormAlert>{reviewErrorMessage(state.error)}</FormAlert> : null}
 
         {confirmingReject ? (
@@ -119,7 +135,7 @@ export function SuggestionCard({ suggestion, approve, reject, onSettled }: Sugge
           </div>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
-            <Button type="submit" variant="brand" size="touch-lg" disabled={locked}>
+            <Button type="submit" variant="brand" size="touch-lg" disabled={locked || preparingPhoto}>
               {pending ? REVIEW_TEXT.approving : REVIEW_TEXT.approve}
             </Button>
             <Button type="button" variant="brand-outline" size="touch-lg" disabled={locked} onClick={() => setConfirmingReject(true)}>
