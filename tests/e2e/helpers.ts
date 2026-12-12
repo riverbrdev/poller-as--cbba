@@ -1,11 +1,12 @@
 import { randomBytes } from "node:crypto";
 import type { BrowserContext, Page } from "@playwright/test";
 import { encode } from "next-auth/jwt";
-import { like } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { bcryptPasswordHasher } from "@/infrastructure/auth/bcrypt-password-hasher";
 import { createDb } from "@/infrastructure/db/client";
 import { createDrizzleUserRepository } from "@/infrastructure/db/user-repository";
-import { users } from "@/infrastructure/db/schema";
+import { createDrizzleSuggestionRepository } from "@/infrastructure/db/suggestion-repository";
+import { restaurants, suggestions, users } from "@/infrastructure/db/schema";
 
 // Todo dato de prueba lleva este prefijo: así la limpieza no toca cuentas reales.
 const E2E_EMAIL_DOMAIN = "@example.com";
@@ -151,4 +152,40 @@ export async function currentSession(page: Page): Promise<{ user?: { id?: string
  */
 export async function deleteE2eUsers(): Promise<void> {
   await db.delete(users).where(like(users.email, `${E2E_PREFIX}%${E2E_EMAIL_DOMAIN}`));
+}
+
+/** Toda pollería de prueba lleva este prefijo: la limpieza borra solo esas. */
+const E2E_RESTAURANT_PREFIX = "E2E ";
+
+export const suggestionRepo = createDrizzleSuggestionRepository(db);
+
+export function e2eRestaurantName(suffix = randomSuffix()): string {
+  return `${E2E_RESTAURANT_PREFIX}${suffix}`;
+}
+
+/** Sugerencia pendiente creada directo en la base. Devuelve su id. */
+export async function createSuggestion(userId: string, name: string): Promise<string> {
+  const [row] = await db
+    .insert(suggestions)
+    .values({ userId, name, zone: "Sur", address: "Av. Petrolera km 2" })
+    .returning({ id: suggestions.id });
+  if (!row) {
+    throw new Error("No se pudo crear la sugerencia de prueba");
+  }
+  return row.id;
+}
+
+export async function findSuggestion(id: string) {
+  const [row] = await db.select().from(suggestions).where(eq(suggestions.id, id));
+  return row ?? null;
+}
+
+export async function findRestaurantsByName(name: string) {
+  return db.select().from(restaurants).where(eq(restaurants.name, name));
+}
+
+/** Borra las sugerencias y pollerías de prueba, para no alterar el catálogo de la rama dev. */
+export async function deleteE2eSuggestionsAndRestaurants(): Promise<void> {
+  await db.delete(suggestions).where(like(suggestions.name, `${E2E_RESTAURANT_PREFIX}%`));
+  await db.delete(restaurants).where(like(restaurants.name, `${E2E_RESTAURANT_PREFIX}%`));
 }
