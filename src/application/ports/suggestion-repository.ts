@@ -17,7 +17,7 @@ export type PendingSuggestionRecord = {
 export type SuggestionApproval = {
   suggestionId: string;
   reviewerId: string;
-  restaurant: RestaurantDetails & { slug: string };
+  restaurant: RestaurantDetails & { slug: string; photoUrl: string | null };
 };
 
 export type ApproveOutcome = "approved" | "already_reviewed" | "slug_taken";

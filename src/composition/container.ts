@@ -33,6 +33,7 @@ import { createDrizzleRestaurantRepository } from "@/infrastructure/db/restauran
 import { createDrizzleReviewRepository } from "@/infrastructure/db/review-repository";
 import { createDrizzleSuggestionRepository } from "@/infrastructure/db/suggestion-repository";
 import { createDrizzleUserRepository } from "@/infrastructure/db/user-repository";
+import { createBlobPhotoStore } from "@/infrastructure/photos/blob-photo-store";
 import { RATE_LIMIT_RULES, createIpRateLimiter, createUpstashSuggestionQuota } from "@/infrastructure/ratelimit/upstash";
 
 const db = createDb();
@@ -43,6 +44,10 @@ const reviews = createDrizzleReviewRepository(db);
 const helpfulVotes = createDrizzleHelpfulVoteRepository(db);
 const suggestions = createDrizzleSuggestionRepository(db);
 const suggestionQuota = createUpstashSuggestionQuota();
+const photos = createBlobPhotoStore({
+  token: process.env.BLOB_READ_WRITE_TOKEN,
+  hostname: process.env.BLOB_PUBLIC_HOSTNAME,
+});
 const hasher = bcryptPasswordHasher;
 const versusVotes = createDrizzleVersusRepository(db);
 // Lista de admins (spec 003, FR-002): configuración del servidor, nunca del código.
@@ -72,7 +77,7 @@ export const useCases = {
   setReviewHelpful: createSetReviewHelpful({ users, reviews, helpfulVotes }),
   suggestRestaurant: createSuggestRestaurant({ users, suggestions, quota: suggestionQuota }),
   listPendingSuggestions: createListPendingSuggestions({ suggestions, getAdminAccess }),
-  approveSuggestion: createApproveSuggestion({ suggestions, getAdminAccess }),
+  approveSuggestion: createApproveSuggestion({ suggestions, photos, getAdminAccess }),
   rejectSuggestion: createRejectSuggestion({ suggestions, getAdminAccess }),
 };
 

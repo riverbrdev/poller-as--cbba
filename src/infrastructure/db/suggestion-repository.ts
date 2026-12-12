@@ -54,9 +54,9 @@ export function createDrizzleSuggestionRepository(db: Db): SuggestionRepository 
             where ${suggestions.id} = ${suggestionId}::uuid and ${suggestions.status} = 'pending'
             returning id
           )
-          insert into ${restaurants} (name, slug, zone, address, maps_url)
+          insert into ${restaurants} (name, slug, zone, address, maps_url, photo_url)
           select ${restaurant.name}::text, ${restaurant.slug}::text, ${restaurant.zone}::text,
-                 ${restaurant.address}::text, ${restaurant.mapsUrl}::text
+                 ${restaurant.address}::text, ${restaurant.mapsUrl}::text, ${restaurant.photoUrl}::text
           from claimed
           returning id
         `);

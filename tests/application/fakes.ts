@@ -8,6 +8,7 @@ import type {
 } from "@/application/ports/rating-repository";
 import type { RestaurantRecord, RestaurantRepository } from "@/application/ports/restaurant-repository";
 import type { HelpfulVoteRepository } from "@/application/ports/helpful-vote-repository";
+import type { PhotoStore, SavePhotoError } from "@/application/ports/photo-store";
 import type { SuggestionQuota } from "@/application/ports/suggestion-quota";
 import type {
   NewSuggestion,
@@ -314,6 +315,28 @@ export function createFakeSuggestionRepository(
         .map(({ id, name, zone, address, mapsUrl, createdAt, suggestedBy }) => ({
           id, name, zone, address, mapsUrl, createdAt, suggestedBy,
         })),
+  };
+}
+
+/** Fotos en memoria. Con `error`, guardar falla. `saved()` cuenta los intentos y `stored()` lo que quedó. */
+export function createFakePhotoStore(error?: SavePhotoError): PhotoStore & { saved(): number; stored(): string[] } {
+  const urls = new Set<string>();
+  let saved = 0;
+  return {
+    saved: () => saved,
+    stored: () => [...urls],
+    async save() {
+      saved += 1;
+      if (error) {
+        return { ok: false, error };
+      }
+      const url = `https://fotos.test/${saved}.webp`;
+      urls.add(url);
+      return { ok: true, url };
+    },
+    async remove(url) {
+      urls.delete(url);
+    },
   };
 }
 
