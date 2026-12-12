@@ -14,7 +14,7 @@ import {
   useOwnClientIp,
 } from "./helpers";
 
-// Spec 003: acceso de administradores. Los usuarios e2e- se mantienen en la base.
+// Spec 003: acceso de administradores.
 
 const listActive = createListActiveRestaurants({ restaurants: createDrizzleRestaurantRepository(createDb()) });
 

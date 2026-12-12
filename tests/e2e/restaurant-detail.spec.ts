@@ -13,7 +13,7 @@ import {
 } from "./helpers";
 
 // Lo esperado sale de la misma base que muestra la web, sin números fijos.
-// Los usuarios e2e- y sus votos se quedan en la base durante la fase de pruebas (no se borran al terminar).
+// Los usuarios e2e- y sus votos se borran solos al terminar la corrida (global-setup.ts).
 const db = createDb();
 const listActive = createListActiveRestaurants({ restaurants: createDrizzleRestaurantRepository(db) });
 

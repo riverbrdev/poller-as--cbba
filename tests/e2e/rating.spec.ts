@@ -15,7 +15,7 @@ import {
   useOwnClientIp,
 } from "./helpers";
 
-// Los usuarios e2e- y sus votos se quedan en la base durante la fase de pruebas (no se borran al terminar).
+// Los usuarios e2e- y sus votos se borran solos al terminar la corrida (global-setup.ts).
 const db = createDb();
 const listActive = createListActiveRestaurants({ restaurants: createDrizzleRestaurantRepository(db) });
 
@@ -99,7 +99,10 @@ test.describe("calificar una pollería", () => {
     await expect(submit).toBeEnabled();
     await submit.click();
 
-    await expect(page.getByRole("heading", { name: "¡Gracias! Tu calificación quedó guardada" })).toBeVisible();
+    // El primer envío con pnpm dev recién abierto puede tardar más que los 5 s por defecto.
+    await expect(page.getByRole("heading", { name: "¡Gracias! Tu calificación quedó guardada" })).toBeVisible({
+      timeout: 15_000,
+    });
     const saved = await ratingsOf(user.id);
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({

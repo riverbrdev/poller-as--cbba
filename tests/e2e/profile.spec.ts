@@ -43,7 +43,7 @@ test("con sesión: menú del avatar → Mi perfil → Cerrar sesión", async ({ 
   await expect(card.getByText(user.email)).toBeVisible();
   await expect(card.getByText("Correo y contraseña")).toBeVisible();
 
-  await card.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("link", { name: "Ingresar", exact: true })).toBeVisible();
   expect(await currentSession(page)).toBeNull();
