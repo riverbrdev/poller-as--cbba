@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, Wrench } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { ADMIN_TEXT } from "./messages";
 
 type AdminWelcomeProps = {
@@ -7,7 +7,7 @@ type AdminWelcomeProps = {
   username: string;
 };
 
-/** Pantalla de entrada del admin en esta entrega: saludo y aviso de herramientas en camino (FR-008). */
+/** Encabezado del panel: título, saludo y salida al sitio público. */
 export function AdminWelcome({ username }: AdminWelcomeProps) {
   return (
     <>
@@ -30,16 +30,7 @@ export function AdminWelcome({ username }: AdminWelcomeProps) {
         </Link>
       </div>
 
-      <section className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-        <p className="truncate text-xl font-bold">{ADMIN_TEXT.greeting(username)}</p>
-        <div className="mt-5 flex gap-3 rounded-xl bg-surface-soft p-4">
-          <Wrench className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
-          <div>
-            <h2 className="text-sm font-semibold">{ADMIN_TEXT.comingSoonTitle}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-ink-muted">{ADMIN_TEXT.comingSoon}</p>
-          </div>
-        </div>
-      </section>
+      <p className="truncate text-xl font-bold">{ADMIN_TEXT.greeting(username)}</p>
     </>
   );
 }
