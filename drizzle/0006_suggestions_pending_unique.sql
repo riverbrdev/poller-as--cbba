@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "suggestions_pending_unique" ON "suggestions" USING btree ("user_id",lower("name"),"zone") WHERE "suggestions"."status" = 'pending';
