@@ -7,6 +7,12 @@ import type {
 } from "@/application/ports/rating-repository";
 import type { RestaurantRecord, RestaurantRepository } from "@/application/ports/restaurant-repository";
 import type { HelpfulVoteRepository } from "@/application/ports/helpful-vote-repository";
+import type { SuggestionQuota } from "@/application/ports/suggestion-quota";
+import type {
+  NewSuggestion,
+  PendingSuggestionRecord,
+  SuggestionRepository,
+} from "@/application/ports/suggestion-repository";
 import type { ReviewFilter, ReviewRepository, ReviewRow } from "@/application/ports/review-repository";
 import type {
   CreateUserResult,
@@ -223,5 +229,68 @@ export function createFakeHelpfulVoteRepository(): HelpfulVoteRepository & { siz
     },
     count: async (ratingId) => [...marks].filter((mark) => mark.startsWith(`${ratingId}:`)).length,
     markedBy: async (userId, ratingIds) => ratingIds.filter((ratingId) => marks.has(key(ratingId, userId))),
+  };
+}
+
+/** Sugerencia del fake: como la fila de la base, con su estado y su revisión. */
+export type FakeSuggestion = PendingSuggestionRecord & {
+  userId: string;
+  status: "pending" | "approved" | "rejected";
+};
+
+/** Sugerencias en memoria. Respeta el índice único parcial (user_id, lower(name), zone) de las pendientes. */
+export function createFakeSuggestionRepository(initial: FakeSuggestion[] = []): SuggestionRepository & {
+  all(): FakeSuggestion[];
+} {
+  const suggestions = initial.map((suggestion) => ({ ...suggestion }));
+  const pending = () => suggestions.filter((suggestion) => suggestion.status === "pending");
+  let nextId = 1;
+
+  return {
+    all: () => suggestions.map((suggestion) => ({ ...suggestion })),
+    async createIfAbsent(newSuggestion: NewSuggestion) {
+      const repeated = pending().some(
+        (item) =>
+          item.userId === newSuggestion.userId &&
+          item.name.toLowerCase() === newSuggestion.name.toLowerCase() &&
+          item.zone === newSuggestion.zone,
+      );
+      if (repeated) {
+        return false;
+      }
+      suggestions.push({
+        ...newSuggestion,
+        id: `suggestion-${nextId++}`,
+        createdAt: new Date(),
+        suggestedBy: newSuggestion.userId,
+        status: "pending",
+      });
+      return true;
+    },
+    listPendingByUser: async (userId) =>
+      pending()
+        .filter((item) => item.userId === userId)
+        .map(({ name, zone }) => ({ name, zone })),
+    listPending: async () =>
+      pending()
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        .map(({ id, name, zone, address, mapsUrl, createdAt, suggestedBy }) => ({
+          id, name, zone, address, mapsUrl, createdAt, suggestedBy,
+        })),
+  };
+}
+
+/** Límite de envíos en memoria. `used()` dice cuántos se gastaron. */
+export function createFakeSuggestionQuota(limit = 3): SuggestionQuota & { used(): number } {
+  let used = 0;
+  return {
+    used: () => used,
+    async consume() {
+      if (used >= limit) {
+        return false;
+      }
+      used += 1;
+      return true;
+    },
   };
 }
