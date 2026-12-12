@@ -31,3 +31,9 @@ export function userConflictFromError(error: unknown): UserConflict | null {
   }
   return CONSTRAINT_TO_CONFLICT[dbError.constraint] ?? null;
 }
+
+/** true si el error es porque ya existe una pollería (activa u oculta) con ese slug. */
+export function isRestaurantSlugTaken(error: unknown): boolean {
+  const dbError = findPostgresError(error);
+  return dbError?.code === UNIQUE_VIOLATION && dbError.constraint === "restaurants_slug_unique";
+}

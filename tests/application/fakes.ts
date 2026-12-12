@@ -1,3 +1,4 @@
+import type { AdminAccess } from "@/application/admin/get-admin-access";
 import type { PasswordHasher } from "@/application/ports/password-hasher";
 import type {
   NewRating,
@@ -11,6 +12,7 @@ import type { SuggestionQuota } from "@/application/ports/suggestion-quota";
 import type {
   NewSuggestion,
   PendingSuggestionRecord,
+  SuggestionApproval,
   SuggestionRepository,
 } from "@/application/ports/suggestion-repository";
 import type { ReviewFilter, ReviewRepository, ReviewRow } from "@/application/ports/review-repository";
@@ -236,18 +238,53 @@ export function createFakeHelpfulVoteRepository(): HelpfulVoteRepository & { siz
 export type FakeSuggestion = PendingSuggestionRecord & {
   userId: string;
   status: "pending" | "approved" | "rejected";
+  reviewedBy?: string;
 };
 
-/** Sugerencias en memoria. Respeta el índice único parcial (user_id, lower(name), zone) de las pendientes. */
-export function createFakeSuggestionRepository(initial: FakeSuggestion[] = []): SuggestionRepository & {
+/**
+ * Sugerencias en memoria. Respeta el índice único parcial (user_id, lower(name), zone) de las pendientes
+ * y el slug único de las pollerías (`takenSlugs`: los que ya existen).
+ */
+export function createFakeSuggestionRepository(
+  initial: FakeSuggestion[] = [],
+  takenSlugs: string[] = [],
+): SuggestionRepository & {
   all(): FakeSuggestion[];
+  /** Pollerías publicadas por approve(). */
+  published(): SuggestionApproval["restaurant"][];
 } {
+  const slugs = new Set(takenSlugs);
+  const published: SuggestionApproval["restaurant"][] = [];
   const suggestions = initial.map((suggestion) => ({ ...suggestion }));
   const pending = () => suggestions.filter((suggestion) => suggestion.status === "pending");
   let nextId = 1;
 
   return {
     all: () => suggestions.map((suggestion) => ({ ...suggestion })),
+    published: () => [...published],
+    async approve({ suggestionId, reviewerId, restaurant }) {
+      const suggestion = pending().find((item) => item.id === suggestionId);
+      if (!suggestion) {
+        return "already_reviewed";
+      }
+      if (slugs.has(restaurant.slug)) {
+        return "slug_taken";
+      }
+      slugs.add(restaurant.slug);
+      published.push(restaurant);
+      suggestion.status = "approved";
+      suggestion.reviewedBy = reviewerId;
+      return "approved";
+    },
+    async reject(suggestionId, reviewerId) {
+      const suggestion = pending().find((item) => item.id === suggestionId);
+      if (!suggestion) {
+        return false;
+      }
+      suggestion.status = "rejected";
+      suggestion.reviewedBy = reviewerId;
+      return true;
+    },
     async createIfAbsent(newSuggestion: NewSuggestion) {
       const repeated = pending().some(
         (item) =>
@@ -294,3 +331,7 @@ export function createFakeSuggestionQuota(limit = 3): SuggestionQuota & { used()
     },
   };
 }
+
+/** getAdminAccess falso: solo `admin-1` es admin. */
+export const fakeAdminAccess = async (userId: string): Promise<AdminAccess> =>
+  userId === "admin-1" ? { ok: true, admin: { username: "admin" } } : { ok: false, reason: "not_admin" };

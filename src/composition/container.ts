@@ -14,6 +14,9 @@ import { createGetRestaurantBySlug } from "@/application/restaurant/get-restaura
 import { createGetRestaurantDetail } from "@/application/restaurant/get-restaurant-detail";
 import { createListActiveRestaurants } from "@/application/restaurant/list-active-restaurants";
 import { createListCatalogRestaurants } from "@/application/restaurant/list-catalog-restaurants";
+import { createApproveSuggestion } from "@/application/suggestion/approve-suggestion";
+import { createListPendingSuggestions } from "@/application/suggestion/list-pending-suggestions";
+import { createRejectSuggestion } from "@/application/suggestion/reject-suggestion";
 import { createSuggestRestaurant } from "@/application/suggestion/suggest-restaurant";
 import { createGetMyProfile } from "@/application/user/get-my-profile";
 import { createGetUserById } from "@/application/user/get-user-by-id";
@@ -68,6 +71,9 @@ export const useCases = {
   getViewerReviewState: createGetViewerReviewState({ users, ratings, helpfulVotes }),
   setReviewHelpful: createSetReviewHelpful({ users, reviews, helpfulVotes }),
   suggestRestaurant: createSuggestRestaurant({ users, suggestions, quota: suggestionQuota }),
+  listPendingSuggestions: createListPendingSuggestions({ suggestions, getAdminAccess }),
+  approveSuggestion: createApproveSuggestion({ suggestions, getAdminAccess }),
+  rejectSuggestion: createRejectSuggestion({ suggestions, getAdminAccess }),
 };
 
 // Helper de petición: app/ lo toma de aquí porque no puede importar infrastructure/ directamente.
