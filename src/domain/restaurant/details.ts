@@ -35,8 +35,14 @@ const collapseSpaces = (value: string) => value.trim().replace(/\s+/g, " ");
 const hasLengthBetween = (value: string, min: number, max: number) => value.length >= min && value.length <= max;
 
 /** Exige letras o números de verdad: sin ellos la pollería no tendría una dirección web. */
-const isValidName = (name: string) =>
-  hasLengthBetween(name, NAME_MIN_LENGTH, NAME_MAX_LENGTH) && toSlug(name).replace(/-/g, "").length >= NAME_MIN_LETTERS;
+export function isValidName(value: string): boolean {
+  const name = collapseSpaces(value);
+  return hasLengthBetween(name, NAME_MIN_LENGTH, NAME_MAX_LENGTH) && toSlug(name).replace(/-/g, "").length >= NAME_MIN_LETTERS;
+}
+
+export function isValidAddress(value: string): boolean {
+  return hasLengthBetween(collapseSpaces(value), ADDRESS_MIN_LENGTH, ADDRESS_MAX_LENGTH);
+}
 
 const isPathUnder = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
@@ -67,21 +73,34 @@ function isGoogleMapsUrl(value: string): boolean {
   }
 }
 
+/** El enlace es opcional: vacío también vale. */
+export function isValidMapsUrl(value: string): boolean {
+  const url = value.trim();
+  return url === "" || isGoogleMapsUrl(url);
+}
+
+/** Valida todo y devuelve los datos listos para guardar: sin espacios de más y con el enlace vacío como null. */
 export function validateRestaurantDetails(input: RestaurantDetailsInput): RestaurantDetailsValidation {
-  const name = collapseSpaces(input.name);
-  if (!isValidName(name)) {
+  const mapsUrl = input.mapsUrl ?? "";
+  if (!isValidName(input.name)) {
     return { ok: false, error: "invalid_name" };
   }
   if (!isZone(input.zone)) {
     return { ok: false, error: "invalid_zone" };
   }
-  const address = collapseSpaces(input.address);
-  if (!hasLengthBetween(address, ADDRESS_MIN_LENGTH, ADDRESS_MAX_LENGTH)) {
+  if (!isValidAddress(input.address)) {
     return { ok: false, error: "invalid_address" };
   }
-  const mapsUrl = input.mapsUrl?.trim() || null;
-  if (mapsUrl !== null && !isGoogleMapsUrl(mapsUrl)) {
+  if (!isValidMapsUrl(mapsUrl)) {
     return { ok: false, error: "invalid_maps_url" };
   }
-  return { ok: true, details: { name, zone: input.zone, address, mapsUrl } };
+  return {
+    ok: true,
+    details: {
+      name: collapseSpaces(input.name),
+      zone: input.zone,
+      address: collapseSpaces(input.address),
+      mapsUrl: mapsUrl.trim() || null,
+    },
+  };
 }
