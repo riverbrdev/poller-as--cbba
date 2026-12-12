@@ -16,13 +16,21 @@ export const HERO_TEXT = {
   favoriteAction: "Califícala",
 } as const;
 
+export const TOP_TEXT = {
+  eyebrow: "Ranking",
+  title: "Las tres mejor calificadas",
+  lead: "Así va la tabla según las calificaciones de la gente.",
+  seeAll: "Ver el ranking completo",
+} as const;
+
 export const CATALOG_TEXT = {
   eyebrow: "Catálogo",
   title: "Ranking de pollos en Cochabamba",
+  shortTitle: "Ranking de pollos",
   lead: "Busca por nombre, zona o dirección. Cada pollería entra al ranking cuando junta 10 calificaciones.",
   count: (count: number) => `${count} ${count === 1 ? "local" : "locales"}`,
   searchLabel: "Buscar pollería, zona o dirección",
-  searchPlaceholder: "Buscar pollería, zona o dirección…",
+  searchPlaceholder: "Busca tu pollería o zona…",
   sortLabel: "Ordenar pollerías",
   sortTop: "Top del ranking",
   sortName: "Nombre A–Z",
@@ -73,6 +81,9 @@ export const CARD_TEXT = {
 export const SCORE_TEXT = {
   votes: (count: number) => (count === 1 ? "1 calificación" : `${count} calificaciones`),
   voting: (votes: number, minimum: number) => `${votes} de ${minimum} calificaciones`,
+  /** Versiones cortas para la fila compacta del celular. */
+  votesShort: (count: number) => `${count} calif.`,
+  votingShort: (votes: number, minimum: number) => `${votes} de ${minimum}`,
   noVotes: "Sin calificaciones",
   beFirst: "Califícala primero",
   position: (position: number) => `#${position}`,

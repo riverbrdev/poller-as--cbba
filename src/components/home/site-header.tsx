@@ -7,6 +7,7 @@ import { cn } from "@/components/lib/utils";
 import { LiveDot } from "@/components/navigation/live-dot";
 import { RANKING_HREF, VERSUS_HREF } from "@/components/navigation/routes";
 import { buttonVariants } from "@/components/ui/button";
+import { HeaderScroll } from "./header-scroll";
 import { HEADER_TEXT } from "./messages";
 
 type SiteHeaderProps = {
@@ -18,7 +19,7 @@ type SiteHeaderProps = {
 export function SiteHeader({ account }: SiteHeaderProps) {
   return (
     // Fijo arriba. Su alto (--header-h, globals.css) lo usa el buscador del ranking para pegarse justo debajo.
-    <header className="sticky top-0 z-40 h-(--header-h) border-b border-line bg-white/90 shadow-sm backdrop-blur-md">
+    <header className="site-header sticky top-0 z-40 h-(--header-h) border-b border-line bg-white/90 shadow-sm backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8 sm:py-4">
         <Link href="/" aria-label="ComiDeli, ir al inicio" className="inline-flex min-h-11 items-center gap-2.5 rounded-lg">
           <BrandLogo alt="" eager className="h-7 sm:h-9" />
@@ -41,6 +42,7 @@ export function SiteHeader({ account }: SiteHeaderProps) {
           {account}
         </nav>
       </div>
+      <HeaderScroll />
     </header>
   );
 }

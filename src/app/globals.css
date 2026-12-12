@@ -251,6 +251,27 @@
       --header-h: 77px;
     }
   }
+  /* Hasta dónde llega el header en pantalla: el buscador del ranking se pega ahí. */
+  :root {
+    --header-offset: var(--header-h);
+  }
+  .site-header {
+    transition: translate 0.25s ease;
+  }
+  /* En celular el header se esconde al bajar (HeaderScroll) y vuelve al subir o al recibir el foco. */
+  @media (max-width: 767px) {
+    html[data-header-hidden] {
+      --header-offset: 0px;
+    }
+    html[data-header-hidden] .site-header:not(:focus-within) {
+      translate: 0 -100%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-header {
+      transition: none;
+    }
+  }
   /* Los enlaces internos (#metodologia) se deslizan en vez de saltar.
      Con "reducir movimiento" activado en el dispositivo, se mantiene el salto directo. */
   @media (prefers-reduced-motion: no-preference) {

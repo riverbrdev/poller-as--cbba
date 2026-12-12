@@ -10,6 +10,7 @@ import { HERO_LOGO_COUNT, HomeHero, type HeroLogo } from "@/components/home/home
 import { ParticipateLink, SiteHeader } from "@/components/home/site-header";
 import { SiteFooter } from "@/components/home/site-footer";
 import { MethodologySection } from "@/components/home/methodology-section";
+import { TopRestaurants } from "@/components/home/top-restaurants";
 import { VersusStrip, VersusStripAction } from "@/components/home/versus-strip";
 
 export const metadata = HOME_METADATA;
@@ -43,13 +44,14 @@ export default async function Home() {
           logos={heroLogos}
           duel={duel}
         />
+        <TopRestaurants restaurants={restaurants} />
         {versus ? (
           <VersusStrip
             data={versus}
             action={<Suspense fallback={<VersusStripAction />}><ViewerVersusStripAction /></Suspense>}
           />
         ) : null}
-        {/* El catálogo con buscador vive en /ranking: la home queda como portada. */}
+        {/* El catálogo con buscador vive en /ranking; arriba queda solo el adelanto del top. */}
         <MethodologySection />
       </main>
       <SiteFooter />
