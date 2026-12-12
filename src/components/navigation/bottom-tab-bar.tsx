@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Swords, Trophy, type LucideIcon } from "lucide-react";
+import { House, Swords, Trophy, type LucideIcon } from "lucide-react";
 import { cn } from "@/components/lib/utils";
 import { PROFILE_HREF } from "@/components/account/routes";
 import { LiveDot } from "./live-dot";
 import { TAB_BAR_TEXT } from "./messages";
-import { LOGIN_HREF, RANKING_HREF, VERSUS_HREF } from "./routes";
+import { HOME_HREF, LOGIN_HREF, RANKING_HREF, VERSUS_HREF } from "./routes";
 import { TAB_ICON_CLASS, TAB_ITEM_CLASS } from "./tab-style";
 
 type Tab = {
@@ -24,6 +24,7 @@ type Tab = {
 // El Mapa (spec 004) se suma aquí cuando exista, entre Ranking y Versus:
 // { href: MAP_HREF, label: TAB_BAR_TEXT.map, icon: MapPinned },
 const TABS: Tab[] = [
+  { href: HOME_HREF, label: TAB_BAR_TEXT.home, icon: House },
   { href: RANKING_HREF, label: TAB_BAR_TEXT.ranking, icon: Trophy },
   { href: VERSUS_HREF, label: TAB_BAR_TEXT.versus, ariaLabel: TAB_BAR_TEXT.versusLabel, icon: Swords, live: true },
 ];
@@ -31,7 +32,9 @@ const TABS: Tab[] = [
 /** Rutas que marcan la pestaña de la cuenta como activa. */
 const ACCOUNT_PATHS = [PROFILE_HREF, LOGIN_HREF];
 
-const isWithin = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+// Inicio solo se marca en "/" exacto; el resto también en sus subpáginas.
+const isWithin = (pathname: string, href: string) =>
+  pathname === href || (href !== HOME_HREF && pathname.startsWith(`${href}/`));
 
 type BottomTabBarProps = {
   /** Pestaña de la cuenta: "Ingresar" o el menú del usuario. Llega del servidor porque depende de la sesión. */

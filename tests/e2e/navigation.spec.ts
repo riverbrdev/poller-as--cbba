@@ -6,12 +6,14 @@ const TAB_BAR = { name: "Secciones de ComiDeli" };
 test.describe("barra de pestañas en celular", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("muestra Ranking, Versus e Ingresar, y marca la página actual", async ({ page }) => {
+  test("muestra Inicio, Ranking, Versus e Ingresar, y marca la página actual", async ({ page }) => {
     await page.goto("/ranking");
     const bar = page.getByRole("navigation", TAB_BAR);
 
     await expect(bar).toBeVisible();
     await expect(bar.getByRole("link", { name: "Ranking" })).toHaveAttribute("aria-current", "page");
+    await expect(bar.getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current", "page");
+    await expect(bar.getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/");
     await expect(bar.getByRole("link", { name: "Versus: duelo en vivo" })).toHaveAttribute("href", "/versus");
     await expect(bar.getByRole("link", { name: "Ingresar" })).toHaveAttribute("href", "/login");
   });
@@ -23,7 +25,7 @@ test.describe("barra de pestañas en celular", () => {
       .locator("a, button")
       .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
 
-    expect(heights.length).toBe(3);
+    expect(heights.length).toBe(4);
     for (const height of heights) {
       expect(height).toBeGreaterThanOrEqual(44);
     }
