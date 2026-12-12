@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { REVIEW_TEXT } from "@/components/admin/messages";
+import sharp from "sharp";
+import { PHOTO_TEXT, REVIEW_TEXT, reviewErrorMessage } from "@/components/admin/messages";
 import { FIELD_TEXT, SUGGESTION_TEXT, suggestionMessage } from "@/components/suggestion/messages";
 import {
   createGoogleUser,
@@ -9,6 +10,7 @@ import {
   findRestaurantsByName,
   findSuggestion,
   getOrCreateGoogleAdmin,
+  hasPhotoStore,
   signInAsGoogleUser,
   suggestionRepo,
   useOwnClientIp,
@@ -102,6 +104,81 @@ test("sugerir → no es pública → el admin corrige y aprueba → se puede cal
   await expect(page.getByRole("heading", { name: corrected }).first()).toBeVisible();
 });
 
+/** Foto acostada de 2400x1200, como las de un celular que la marca para girar. */
+async function phonePhoto() {
+  const buffer = await sharp({ create: { width: 2400, height: 1200, channels: 3, background: "#b91c1c" } })
+    .withMetadata({ orientation: 6 })
+    .jpeg()
+    .toBuffer();
+  return { name: "foto.jpg", mimeType: "image/jpeg", buffer };
+}
+
+async function openReview(page: Page) {
+  const name = e2eRestaurantName();
+  const id = await createSuggestion((await createGoogleUser()).id, name);
+  await signInAsGoogleUser(page.context(), await getOrCreateGoogleAdmin());
+  await page.goto("/admin");
+  const review = card(page, name);
+  return { id, name, review, fileInput: review.locator('input[type="file"]') };
+}
+
+test("foto: vista previa derecha, archivo inválido y quitar (FR-023)", async ({ page }) => {
+  const { review, fileInput } = await openReview(page);
+  const preview = review.getByAltText(PHOTO_TEXT.previewAlt);
+
+  await fileInput.setInputFiles({ name: "falsa.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no soy una foto") });
+  await expect(review.getByText(PHOTO_TEXT.invalid)).toBeVisible();
+  await expect(preview).toHaveCount(0);
+
+  await fileInput.setInputFiles(await phonePhoto());
+  await expect(preview).toBeVisible();
+  await expect(review.getByText(PHOTO_TEXT.invalid)).toHaveCount(0);
+  // Achicada a 1600 de lado y ya girada.
+  await expect.poll(() => preview.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([800, 1600]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  await review.getByRole("button", { name: PHOTO_TEXT.remove }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(review.getByRole("button", { name: PHOTO_TEXT.choose })).toBeVisible();
+});
+
+test("si la foto no llega a subir, sigue pendiente, conserva lo corregido y se puede publicar sin ella", async ({ page }) => {
+  const { id, name, review, fileInput } = await openReview(page);
+  const corrected = `${name} Corregida`;
+  await review.getByLabel(FIELD_TEXT.name.label).fill(corrected);
+  await fileInput.setInputFiles(await phonePhoto());
+  await expect(review.getByAltText(PHOTO_TEXT.previewAlt)).toBeVisible();
+
+  await page.route("**/admin", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await review.getByRole("button", { name: REVIEW_TEXT.approve }).click();
+  await expect(review.getByText(reviewErrorMessage("photo_upload_failed"))).toBeVisible();
+  await expect(review.getByLabel(FIELD_TEXT.name.label)).toHaveValue(corrected);
+  await expect(review.getByAltText(PHOTO_TEXT.previewAlt)).toBeVisible();
+  expect((await findSuggestion(id))?.status).toBe("pending");
+
+  await page.unroute("**/admin");
+  await review.getByRole("button", { name: PHOTO_TEXT.remove }).click();
+  await review.getByRole("button", { name: REVIEW_TEXT.approve }).click();
+  await expect(page.getByText(`«${corrected}» ya está publicada.`)).toBeVisible();
+  expect((await findRestaurantsByName(corrected))[0]?.photoUrl).toBeNull();
+});
+
+test("aprobar con foto la publica en el perfil (US2-9)", async ({ page }) => {
+  test.skip(!hasPhotoStore, "Faltan BLOB_READ_WRITE_TOKEN y BLOB_PUBLIC_HOSTNAME en .env.local");
+  const { name, review, fileInput } = await openReview(page);
+  await fileInput.setInputFiles(await phonePhoto());
+  await expect(review.getByAltText(PHOTO_TEXT.previewAlt)).toBeVisible();
+  await review.getByRole("button", { name: REVIEW_TEXT.approve }).click();
+  await expect(page.getByText(`«${name}» ya está publicada.`)).toBeVisible();
+
+  const [restaurant] = await findRestaurantsByName(name);
+  expect(restaurant?.photoUrl).toContain(process.env.BLOB_PUBLIC_HOSTNAME);
+  await page.goto(`/polleria/${restaurant?.slug}`);
+  const photo = page.getByRole("img", { name: new RegExp(name) }).first();
+  await expect(photo).toHaveAttribute("src", new RegExp(encodeURIComponent(restaurant?.photoUrl ?? "")));
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+});
+
 test("el admin rechaza con confirmación y no se publica nada (US2-4)", async ({ page }) => {
   const name = e2eRestaurantName();
   const id = await createSuggestion((await createGoogleUser()).id, name);
@@ -139,7 +216,7 @@ test("base: aprobar es atómico ante dos decisiones a la vez y ante un slug ocup
   const user = await createGoogleUser();
   const admin = await getOrCreateGoogleAdmin();
   const first = await createSuggestion(user.id, name);
-  const restaurant = { name, zone: "Sur" as const, address: "Av. Petrolera km 2", mapsUrl: null, slug: `e2e-${first}` };
+  const restaurant = { name, zone: "Sur" as const, address: "Av. Petrolera km 2", mapsUrl: null, photoUrl: null, slug: `e2e-${first}` };
   const approval = { suggestionId: first, reviewerId: admin.id, restaurant };
 
   const outcomes = await Promise.all([suggestionRepo.approve(approval), suggestionRepo.approve(approval)]);

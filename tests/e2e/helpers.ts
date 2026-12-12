@@ -7,6 +7,7 @@ import { createDb } from "@/infrastructure/db/client";
 import { createDrizzleUserRepository } from "@/infrastructure/db/user-repository";
 import { createDrizzleSuggestionRepository } from "@/infrastructure/db/suggestion-repository";
 import { restaurants, suggestions, users } from "@/infrastructure/db/schema";
+import { createBlobPhotoStore } from "@/infrastructure/photos/blob-photo-store";
 
 // Todo dato de prueba lleva este prefijo: así la limpieza no toca cuentas reales.
 const E2E_EMAIL_DOMAIN = "@example.com";
@@ -184,8 +185,17 @@ export async function findRestaurantsByName(name: string) {
   return db.select().from(restaurants).where(eq(restaurants.name, name));
 }
 
-/** Borra las sugerencias y pollerías de prueba, para no alterar el catálogo de la rama dev. */
+const blobConfig = { token: process.env.BLOB_READ_WRITE_TOKEN, hostname: process.env.BLOB_PUBLIC_HOSTNAME };
+/** Sin almacén de fotos en .env.local no se puede probar la subida real. */
+export const hasPhotoStore = Boolean(blobConfig.token && blobConfig.hostname);
+
+/** Borra las sugerencias, pollerías y fotos de prueba, para no alterar el catálogo de la rama dev. */
 export async function deleteE2eSuggestionsAndRestaurants(): Promise<void> {
   await db.delete(suggestions).where(like(suggestions.name, `${E2E_RESTAURANT_PREFIX}%`));
-  await db.delete(restaurants).where(like(restaurants.name, `${E2E_RESTAURANT_PREFIX}%`));
+  const deleted = await db
+    .delete(restaurants)
+    .where(like(restaurants.name, `${E2E_RESTAURANT_PREFIX}%`))
+    .returning({ photoUrl: restaurants.photoUrl });
+  const photos = createBlobPhotoStore(blobConfig);
+  await Promise.all(deleted.map(({ photoUrl }) => photoUrl && photos.remove(photoUrl)));
 }
