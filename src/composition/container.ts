@@ -14,6 +14,7 @@ import { createGetRestaurantBySlug } from "@/application/restaurant/get-restaura
 import { createGetRestaurantDetail } from "@/application/restaurant/get-restaurant-detail";
 import { createListActiveRestaurants } from "@/application/restaurant/list-active-restaurants";
 import { createListCatalogRestaurants } from "@/application/restaurant/list-catalog-restaurants";
+import { createSuggestRestaurant } from "@/application/suggestion/suggest-restaurant";
 import { createGetMyProfile } from "@/application/user/get-my-profile";
 import { createGetUserById } from "@/application/user/get-user-by-id";
 import { createRegisterWithPassword } from "@/application/user/register-with-password";
@@ -27,8 +28,9 @@ import { createDrizzleHelpfulVoteRepository } from "@/infrastructure/db/helpful-
 import { createDrizzleRatingRepository } from "@/infrastructure/db/rating-repository";
 import { createDrizzleRestaurantRepository } from "@/infrastructure/db/restaurant-repository";
 import { createDrizzleReviewRepository } from "@/infrastructure/db/review-repository";
+import { createDrizzleSuggestionRepository } from "@/infrastructure/db/suggestion-repository";
 import { createDrizzleUserRepository } from "@/infrastructure/db/user-repository";
-import { RATE_LIMIT_RULES, createIpRateLimiter } from "@/infrastructure/ratelimit/upstash";
+import { RATE_LIMIT_RULES, createIpRateLimiter, createUpstashSuggestionQuota } from "@/infrastructure/ratelimit/upstash";
 
 const db = createDb();
 const users = createDrizzleUserRepository(db);
@@ -36,6 +38,8 @@ const restaurants = createDrizzleRestaurantRepository(db);
 const ratings = createDrizzleRatingRepository(db);
 const reviews = createDrizzleReviewRepository(db);
 const helpfulVotes = createDrizzleHelpfulVoteRepository(db);
+const suggestions = createDrizzleSuggestionRepository(db);
+const suggestionQuota = createUpstashSuggestionQuota();
 const hasher = bcryptPasswordHasher;
 const versusVotes = createDrizzleVersusRepository(db);
 // Lista de admins (spec 003, FR-002): configuración del servidor, nunca del código.
@@ -63,6 +67,7 @@ export const useCases = {
   listRestaurantReviews: createListRestaurantReviews({ reviews }),
   getViewerReviewState: createGetViewerReviewState({ users, ratings, helpfulVotes }),
   setReviewHelpful: createSetReviewHelpful({ users, reviews, helpfulVotes }),
+  suggestRestaurant: createSuggestRestaurant({ users, suggestions, quota: suggestionQuota }),
 };
 
 // Helper de petición: app/ lo toma de aquí porque no puede importar infrastructure/ directamente.
