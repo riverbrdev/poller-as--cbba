@@ -146,8 +146,8 @@ export async function currentSession(page: Page): Promise<{ user?: { id?: string
 }
 
 /**
- * Limpieza manual antes del lanzamiento: borra los usuarios e2e- y, por cascade, sus votos y marcas.
- * Durante la fase de pruebas no se llama: los datos de prueba se mantienen.
+ * Borra los usuarios e2e- y, por cascade, sus votos, reseñas y marcas.
+ * La llama global-setup.ts al empezar y al terminar cada corrida.
  */
 export async function deleteE2eUsers(): Promise<void> {
   await db.delete(users).where(like(users.email, `${E2E_PREFIX}%${E2E_EMAIL_DOMAIN}`));

@@ -8,6 +8,8 @@ const PORT = 3000;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // Borra los usuarios de prueba al empezar y al terminar.
+  globalSetup: "./tests/e2e/global-setup.ts",
   // Todas las pruebas comparten la base: se ejecutan en serie para no pisarse.
   fullyParallel: false,
   workers: 1,
