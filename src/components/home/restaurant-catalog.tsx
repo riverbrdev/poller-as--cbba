@@ -48,22 +48,26 @@ export function RestaurantCatalog({ restaurants, zones }: RestaurantCatalogProps
   };
 
   return (
-    <section id="locales" aria-labelledby="locales-title" className="mx-auto max-w-7xl scroll-mt-20 px-5 pb-16 pt-12 sm:scroll-mt-24 sm:px-8 sm:pt-16">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <section id="locales" aria-labelledby="locales-title" className="mx-auto max-w-7xl px-5 pb-16 pt-5 sm:px-8 sm:pt-12">
+      {/* En celular solo el título y el conteo: la persona vino a buscar su pollería, no a leer. */}
+      <div className="mb-1 flex items-center justify-between gap-3 sm:mb-4 sm:items-end">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-widest text-brand-ink">{CATALOG_TEXT.eyebrow}</p>
-          <h2 id="locales-title" className="mt-2 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
-            {CATALOG_TEXT.title}
-          </h2>
-          <p className="mt-2 text-base text-ink-muted">{CATALOG_TEXT.lead}</p>
+          <p className="hidden text-xs font-extrabold uppercase tracking-widest text-brand-ink sm:block">{CATALOG_TEXT.eyebrow}</p>
+          <h1 id="locales-title" className="text-2xl font-extrabold tracking-tight text-balance sm:mt-2 sm:text-4xl">
+            <span className="sm:hidden">{CATALOG_TEXT.shortTitle}</span>
+            <span className="hidden sm:inline">{CATALOG_TEXT.title}</span>
+          </h1>
+          <p className="mt-2 hidden text-base text-ink-muted sm:block">{CATALOG_TEXT.lead}</p>
         </div>
-        <p aria-live="polite" className="rounded-full border border-line bg-white px-3 py-2 text-sm font-bold text-ink-muted">
+        <p aria-live="polite" className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-sm font-bold text-ink-muted sm:py-2">
           {CATALOG_TEXT.count(visible.length)}
         </p>
       </div>
 
-      <div className="mb-6 flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row">
+      {/* Buscador, orden y zonas pegados bajo el header mientras se baja por las tarjetas: se cambia de zona sin volver a subir.
+          En celular el header se esconde al bajar (HeaderScroll) y esto sube hasta arriba de todo. */}
+      <div className="sticky top-(--header-offset) z-30 -mx-5 mb-5 flex flex-col gap-2.5 border-b border-line/70 bg-cream/95 px-5 py-2.5 backdrop-blur-md transition-[top] duration-250 motion-reduce:transition-none sm:-mx-8 sm:mb-6 sm:gap-3 sm:px-8 sm:py-3">
+        <div className="flex gap-2 sm:gap-3">
           <label className="flex min-h-12 flex-1 items-center gap-3 rounded-xl border border-line bg-white px-4 text-brand shadow-soft focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/30">
             <Search size={18} aria-hidden="true" />
             <span className="sr-only">{CATALOG_TEXT.searchLabel}</span>
@@ -72,16 +76,17 @@ export function RestaurantCatalog({ restaurants, zones }: RestaurantCatalogProps
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={CATALOG_TEXT.searchPlaceholder}
-              className="w-full bg-transparent text-base text-ink outline-none placeholder:text-ink-muted/70"
+              className="w-full min-w-0 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted/70"
             />
           </label>
-          <label className="flex min-h-12 items-center gap-2 rounded-xl border border-line bg-white px-3 shadow-soft focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/30 sm:w-52">
-            <SlidersHorizontal size={16} className="shrink-0 text-brand" aria-hidden="true" />
+          {/* En celular es un botón cuadrado con el ícono (el select transparente encima abre la lista nativa); desde sm se ve el texto. */}
+          <label className="relative flex min-h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-white shadow-soft focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/30 sm:w-52 sm:justify-start sm:gap-2 sm:px-3">
+            <SlidersHorizontal size={18} className="shrink-0 text-brand" aria-hidden="true" />
             <span className="sr-only">{CATALOG_TEXT.sortLabel}</span>
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as SortOrder)}
-              className="min-h-11 w-full bg-white text-base font-semibold outline-none"
+              className="absolute inset-0 size-full cursor-pointer appearance-none bg-transparent text-base font-semibold text-transparent outline-none sm:static sm:min-h-11 sm:appearance-auto sm:bg-white sm:text-ink"
             >
               <option value="top">{CATALOG_TEXT.sortTop}</option>
               <option value="name">{CATALOG_TEXT.sortName}</option>
@@ -93,7 +98,7 @@ export function RestaurantCatalog({ restaurants, zones }: RestaurantCatalogProps
         <div
           role="group"
           aria-label={CATALOG_TEXT.zonesLabel}
-          className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="-mx-5 flex gap-2 overflow-x-auto px-5 sm:-mx-8 sm:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <button type="button" aria-pressed={zone === ALL_ZONES} onClick={() => setZone(ALL_ZONES)} className={chipClass(zone === ALL_ZONES)}>
             {CATALOG_TEXT.allZones} ({restaurants.length})
@@ -129,7 +134,7 @@ export function RestaurantCatalog({ restaurants, zones }: RestaurantCatalogProps
           </button>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
+        <div className="grid gap-2.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
           {visible.map((item) => (
             <RestaurantCard key={item.slug} restaurant={item} />
           ))}
