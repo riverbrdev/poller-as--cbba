@@ -6,13 +6,14 @@ import type { RatingCriterionKey } from "@/domain/rating/criteria";
 import { scoreDisplay, type RankingStatus, type ScoreDisplay } from "@/domain/rating/ranking";
 import { useCases } from "@/composition/container";
 
-/**
- * Catálogo de la home. Se cachea unos minutos: la página sigue prerenderizada y rápida,
- * y una pollería nueva (por ejemplo, una sugerencia aprobada) aparece sola al vencer la caché.
- */
+/** Etiqueta de caché de los datos de las pollerías. Se invalida al publicar una (aprobar una sugerencia). */
+export const RESTAURANTS_CACHE_TAG = "restaurants";
+
+/** Catálogo de la home. Se cachea unos minutos: la página sigue prerenderizada y rápida. */
 export async function getActiveRestaurants() {
   "use cache";
   cacheLife("minutes");
+  cacheTag(RESTAURANTS_CACHE_TAG);
   return useCases.listActiveRestaurants();
 }
 
@@ -20,6 +21,7 @@ export async function getActiveRestaurants() {
 export async function getRestaurantBySlug(slug: string) {
   "use cache";
   cacheLife("minutes");
+  cacheTag(RESTAURANTS_CACHE_TAG);
   return useCases.getRestaurantBySlug(slug);
 }
 
@@ -53,7 +55,7 @@ export type CatalogRestaurantDto = {
 export async function getCatalogRestaurants(): Promise<{ restaurants: CatalogRestaurantDto[]; zones: ZoneSummary[] }> {
   "use cache";
   cacheLife("minutes");
-  cacheTag(RATINGS_CACHE_TAG);
+  cacheTag(RATINGS_CACHE_TAG, RESTAURANTS_CACHE_TAG);
   const { restaurants, zones } = await useCases.listCatalogRestaurants();
   return {
     restaurants: restaurants.map(({ restaurant, score }) => ({
@@ -101,7 +103,7 @@ export type RestaurantDetailDto = {
 export async function getRestaurantDetail(slug: string): Promise<RestaurantDetailDto | null> {
   "use cache";
   cacheLife("minutes");
-  cacheTag(RATINGS_CACHE_TAG);
+  cacheTag(RATINGS_CACHE_TAG, RESTAURANTS_CACHE_TAG);
   const detail = await useCases.getRestaurantDetail(slug);
   if (!detail) {
     return null;

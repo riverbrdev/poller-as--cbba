@@ -1,3 +1,4 @@
+import type { AdminAccess } from "@/application/admin/get-admin-access";
 import type { PasswordHasher } from "@/application/ports/password-hasher";
 import type {
   NewRating,
@@ -7,6 +8,14 @@ import type {
 } from "@/application/ports/rating-repository";
 import type { RestaurantRecord, RestaurantRepository } from "@/application/ports/restaurant-repository";
 import type { HelpfulVoteRepository } from "@/application/ports/helpful-vote-repository";
+import type { PhotoStore, SavePhotoError } from "@/application/ports/photo-store";
+import type { SuggestionQuota } from "@/application/ports/suggestion-quota";
+import type {
+  NewSuggestion,
+  PendingSuggestionRecord,
+  SuggestionApproval,
+  SuggestionRepository,
+} from "@/application/ports/suggestion-repository";
 import type { ReviewFilter, ReviewRepository, ReviewRow } from "@/application/ports/review-repository";
 import type {
   CreateUserResult,
@@ -225,3 +234,127 @@ export function createFakeHelpfulVoteRepository(): HelpfulVoteRepository & { siz
     markedBy: async (userId, ratingIds) => ratingIds.filter((ratingId) => marks.has(key(ratingId, userId))),
   };
 }
+
+/** Sugerencia del fake: como la fila de la base, con su estado y su revisión. */
+export type FakeSuggestion = PendingSuggestionRecord & {
+  userId: string;
+  status: "pending" | "approved" | "rejected";
+  reviewedBy?: string;
+};
+
+/**
+ * Sugerencias en memoria. Respeta el índice único parcial (user_id, lower(name), zone) de las pendientes
+ * y el slug único de las pollerías (`takenSlugs`: los que ya existen).
+ */
+export function createFakeSuggestionRepository(
+  initial: FakeSuggestion[] = [],
+  takenSlugs: string[] = [],
+): SuggestionRepository & {
+  all(): FakeSuggestion[];
+  /** Pollerías publicadas por approve(). */
+  published(): SuggestionApproval["restaurant"][];
+} {
+  const slugs = new Set(takenSlugs);
+  const published: SuggestionApproval["restaurant"][] = [];
+  const suggestions = initial.map((suggestion) => ({ ...suggestion }));
+  const pending = () => suggestions.filter((suggestion) => suggestion.status === "pending");
+  let nextId = 1;
+
+  return {
+    all: () => suggestions.map((suggestion) => ({ ...suggestion })),
+    published: () => [...published],
+    async approve({ suggestionId, reviewerId, restaurant }) {
+      const suggestion = pending().find((item) => item.id === suggestionId);
+      if (!suggestion) {
+        return "already_reviewed";
+      }
+      if (slugs.has(restaurant.slug)) {
+        return "slug_taken";
+      }
+      slugs.add(restaurant.slug);
+      published.push(restaurant);
+      suggestion.status = "approved";
+      suggestion.reviewedBy = reviewerId;
+      return "approved";
+    },
+    async reject(suggestionId, reviewerId) {
+      const suggestion = pending().find((item) => item.id === suggestionId);
+      if (!suggestion) {
+        return false;
+      }
+      suggestion.status = "rejected";
+      suggestion.reviewedBy = reviewerId;
+      return true;
+    },
+    async createIfAbsent(newSuggestion: NewSuggestion) {
+      const repeated = pending().some(
+        (item) =>
+          item.userId === newSuggestion.userId &&
+          item.name.toLowerCase() === newSuggestion.name.toLowerCase() &&
+          item.zone === newSuggestion.zone,
+      );
+      if (repeated) {
+        return false;
+      }
+      suggestions.push({
+        ...newSuggestion,
+        id: `suggestion-${nextId++}`,
+        createdAt: new Date(),
+        suggestedBy: newSuggestion.userId,
+        status: "pending",
+      });
+      return true;
+    },
+    listPendingByUser: async (userId) =>
+      pending()
+        .filter((item) => item.userId === userId)
+        .map(({ name, zone }) => ({ name, zone })),
+    listPending: async () =>
+      pending()
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        .map(({ id, name, zone, address, mapsUrl, createdAt, suggestedBy }) => ({
+          id, name, zone, address, mapsUrl, createdAt, suggestedBy,
+        })),
+  };
+}
+
+/** Fotos en memoria. Con `error`, guardar falla. `saved()` cuenta los intentos y `stored()` lo que quedó. */
+export function createFakePhotoStore(error?: SavePhotoError): PhotoStore & { saved(): number; stored(): string[] } {
+  const urls = new Set<string>();
+  let saved = 0;
+  return {
+    saved: () => saved,
+    stored: () => [...urls],
+    async save() {
+      saved += 1;
+      if (error) {
+        return { ok: false, error };
+      }
+      const url = `https://fotos.test/${saved}.webp`;
+      urls.add(url);
+      return { ok: true, url };
+    },
+    async remove(url) {
+      urls.delete(url);
+    },
+  };
+}
+
+/** Límite de envíos en memoria. `used()` dice cuántos se gastaron. */
+export function createFakeSuggestionQuota(limit = 3): SuggestionQuota & { used(): number } {
+  let used = 0;
+  return {
+    used: () => used,
+    async consume() {
+      if (used >= limit) {
+        return false;
+      }
+      used += 1;
+      return true;
+    },
+  };
+}
+
+/** getAdminAccess falso: solo `admin-1` es admin. */
+export const fakeAdminAccess = async (userId: string): Promise<AdminAccess> =>
+  userId === "admin-1" ? { ok: true, admin: { username: "admin" } } : { ok: false, reason: "not_admin" };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { userConflictFromError } from "@/infrastructure/db/unique-violation";
+import { isRestaurantSlugTaken, userConflictFromError } from "@/infrastructure/db/unique-violation";
 
 // Drizzle envuelve el error de Postgres dentro de `cause`.
 function wrapped(code: string, constraint: string) {
@@ -30,5 +30,14 @@ describe("userConflictFromError", () => {
   it("devuelve null para errores que no son de Postgres", () => {
     expect(userConflictFromError(new Error("timeout"))).toBeNull();
     expect(userConflictFromError(undefined)).toBeNull();
+  });
+});
+
+describe("isRestaurantSlugTaken", () => {
+  it("reconoce solo el choque del slug de una pollería", () => {
+    expect(isRestaurantSlugTaken(wrapped("23505", "restaurants_slug_unique"))).toBe(true);
+    expect(isRestaurantSlugTaken(wrapped("23505", "users_email_unique"))).toBe(false);
+    expect(isRestaurantSlugTaken(wrapped("23514", "restaurants_slug_unique"))).toBe(false);
+    expect(isRestaurantSlugTaken(new Error("timeout"))).toBe(false);
   });
 });

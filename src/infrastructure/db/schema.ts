@@ -129,7 +129,14 @@ export const suggestions = pgTable(
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     createdAt,
   },
-  (table) => [index("suggestions_status_idx").on(table.status)],
+  (table) => [
+    index("suggestions_status_idx").on(table.status),
+    // Spec 005: una persona no repite una sugerencia suya que sigue pendiente (doble toque en "Enviar").
+    // Es parcial: después de un rechazo se puede volver a sugerir.
+    uniqueIndex("suggestions_pending_unique")
+      .on(table.userId, sql`lower(${table.name})`, table.zone)
+      .where(sql`${table.status} = 'pending'`),
+  ],
 );
 
 export const reports = pgTable(
