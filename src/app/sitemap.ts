@@ -11,7 +11,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${SITE_ORIGIN}/` },
     { url: `${SITE_ORIGIN}/ranking` },
-    { url: `${SITE_ORIGIN}/versus` },
     ...restaurants.map(({ slug }) => ({ url: `${SITE_ORIGIN}/polleria/${encodeURIComponent(slug)}` })),
   ];
 }

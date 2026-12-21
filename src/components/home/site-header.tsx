@@ -1,11 +1,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Swords } from "lucide-react";
 import { ACCOUNT_TEXT } from "@/components/account/messages";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { cn } from "@/components/lib/utils";
-import { LiveDot } from "@/components/navigation/live-dot";
-import { RANKING_HREF, VERSUS_HREF } from "@/components/navigation/routes";
+import { RANKING_HREF } from "@/components/navigation/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { HeaderScroll } from "./header-scroll";
 import { HEADER_TEXT } from "./messages";
@@ -29,16 +27,6 @@ export function SiteHeader({ account }: SiteHeaderProps) {
         {/* Bajo 768px la navegación vive en la barra de pestañas de abajo (BottomTabBar): aquí solo queda el logo. */}
         <nav aria-label="Navegación principal" className="ml-auto hidden shrink-0 items-center gap-6 text-sm font-bold md:flex">
           <Link href={RANKING_HREF} className="inline-flex min-h-11 items-center transition-colors hover:text-brand-ink">{HEADER_TEXT.restaurants}</Link>
-          {/* El duelo es lo destacado del sitio: botón naranja con un puntito "en vivo" que late. */}
-          <Link
-            href={VERSUS_HREF}
-            aria-label={HEADER_TEXT.versusLabel}
-            className="group inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-4 text-white shadow-soft transition-[background-color,scale] hover:bg-brand-dark active:scale-[0.97]"
-          >
-            <Swords size={16} aria-hidden="true" className="transition-transform duration-300 group-hover:-rotate-12 motion-reduce:transition-none" />
-            <span>{HEADER_TEXT.versus}</span>
-            <LiveDot />
-          </Link>
           {account}
         </nav>
       </div>
