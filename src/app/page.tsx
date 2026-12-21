@@ -9,6 +9,7 @@ import { ParticipateLink, SiteHeader } from "@/components/home/site-header";
 import { SiteFooter } from "@/components/home/site-footer";
 import { MethodologySection } from "@/components/home/methodology-section";
 import { TopRestaurants } from "@/components/home/top-restaurants";
+import { ChristmasSpecial } from "@/components/home/christmas-special";
 
 export const metadata = HOME_METADATA;
 
@@ -31,6 +32,7 @@ export default async function Home() {
           criteriaCount={RATING_CRITERIA.length}
           logos={heroLogos}
         />
+        <ChristmasSpecial />
         <TopRestaurants restaurants={restaurants} />
         {/* El catálogo con buscador vive en /ranking; arriba queda solo el adelanto del top. */}
         <MethodologySection />
