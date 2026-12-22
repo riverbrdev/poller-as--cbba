@@ -3,7 +3,7 @@
 export const CHRISTMAS_BANNER_TEXT = {
   eyebrow: "Especial Navidad",
   title: "¿Cuál es el panetón favorito de Cochabamba?",
-  lead: "Elegimos cuatro clásicos de la mesa navideña. Muy pronto vas a poder votar por el tuyo.",
+  lead: "Elegimos los panetones con chispas de chocolate de esta Navidad. Muy pronto vas a poder votar por tu favorito.",
   action: "Ver los panetones",
 } as const;
 
@@ -11,10 +11,10 @@ export const CHRISTMAS_PAGE_TEXT = {
   eyebrow: "Especial Navidad 2026",
   titleStart: "La batalla del",
   titleHighlight: "panetón",
-  lead: "Cuatro panetones que no faltan en la mesa boliviana. Míralos, elige tu favorito y prepárate: la votación abre muy pronto.",
+  lead: "Panetones con chispas de chocolate que no faltan en la mesa boliviana. Míralos, elige tu favorito y prepárate: la votación abre muy pronto.",
   status: "Votación muy pronto",
   contendersEyebrow: "Los contendientes",
-  contendersTitle: "Cuatro panetones, un solo favorito",
+  contendersTitle: "Puro chocolate, un solo favorito",
   contendersLead: "Así llegan a la votación. Por ahora solo puedes mirarlos.",
   voteSoon: "Votar · muy pronto",
   voteSoonLabel: (name: string) => `Votar por ${name}: la votación abre muy pronto`,
