@@ -10,4 +10,5 @@ export const CHRISTMAS_PANETTONES: readonly PanettoneCardData[] = [
   { slug: "arcor", name: "Arcor", flavor: "Con trocitos sabor a chocolate", photoUrl: "/panetones/arcor.webp" },
   { slug: "pil", name: "Panetón PIL", flavor: "Con chispas sabor a chocolate", photoUrl: "/panetones/pil.webp" },
   { slug: "hipermaxi", name: "Hipermaxi", flavor: "Con chips de chocolate", photoUrl: "/panetones/hipermaxi.webp" },
+  { slug: "la-suprema", name: "La Suprema", flavor: "Masa de chocolate con chocochips", photoUrl: "/panetones/la-suprema.webp" },
 ];

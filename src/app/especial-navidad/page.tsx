@@ -8,7 +8,7 @@ import { ParticipateLink, SiteHeader } from "@/components/home/site-header";
 import { SiteFooter } from "@/components/home/site-footer";
 
 const TITLE = "Especial Navidad: el mejor panetón | ComiDeli";
-const DESCRIPTION = "D'Onofrio, Arcor, PIL o Hipermaxi: conoce los panetones con chispas de chocolate del Especial Navidad de ComiDeli. Muy pronto podrás votar por tu favorito.";
+const DESCRIPTION = "D'Onofrio, Arcor, PIL, Hipermaxi o La Suprema: conoce los panetones con chispas de chocolate del Especial Navidad de ComiDeli. Muy pronto podrás votar por tu favorito.";
 
 export const metadata: Metadata = {
   title: TITLE,

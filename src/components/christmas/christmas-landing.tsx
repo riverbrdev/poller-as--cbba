@@ -96,7 +96,7 @@ function Contenders({ panettones }: ChristmasLandingProps) {
         <p className="mt-2 text-base text-ink-muted">{CHRISTMAS_PAGE_TEXT.contendersLead}</p>
       </div>
 
-      <ol className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5">
         {panettones.map((panettone, index) => (
           <li key={panettone.slug}>
             <PanettoneCard panettone={panettone} number={index + 1} />
