@@ -87,6 +87,40 @@
 [data-duel]:has(.duel-left:hover) .duel-bar-left,
 [data-duel]:has(.duel-right:hover) .duel-bar-right { filter: brightness(1.18); }
 
+/* ── Nieve del Especial Navidad (Snowfall). Cada copo es una columna del alto del contenedor
+   que baja de -100% a 100%, así el copo cruza todo el bloque sin importar su alto.
+   Con movimiento reducido, los copos se quedan quietos repartidos por el fondo. */
+@keyframes snow-fall {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(100%); }
+}
+@keyframes snow-sway {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(var(--snow-drift, 12px)); }
+}
+
+.snow-flake {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  transform: translateY(var(--snow-rest, 50%));
+}
+.snow-flake > span {
+  display: block;
+  border-radius: 9999px;
+  background: var(--color-xmas-snow);
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.55);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .snow-flake {
+    animation: snow-fall var(--snow-duration, 12s) linear var(--snow-delay, 0s) infinite;
+  }
+  .snow-flake > span {
+    animation: snow-sway var(--snow-sway, 4s) ease-in-out var(--snow-delay, 0s) infinite;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -113,6 +147,16 @@
   --color-line: #eee3d8;
   --color-line-strong: #dfc9b7;
   --color-photo-placeholder: #ead7c5;
+  /* Especial Navidad: guinda, dorado y pino. Solo para el banner de la portada y /especial-navidad. */
+  --color-xmas-wine: #6f1820;
+  --color-xmas-wine-dark: #4a0f15;
+  --color-xmas-gold: #f6d98b;
+  --color-xmas-gold-soft: #ffe8aa;
+  --color-xmas-pine: #1f5b3a;
+  --color-xmas-pine-light: #34764b;
+  --color-xmas-berry: #d94b45;
+  --color-xmas-snow: #fdfbf7;
+  --shadow-gift: 0 18px 40px rgb(20 4 6 / 0.45);
   /* Elevación de ComiDeli: sombras cálidas (tono de --color-ink) en tres niveles. */
   --shadow-soft: 0 2px 8px rgb(58 35 20 / 0.04);
   --shadow-card: 0 4px 14px rgb(58 35 20 / 0.06);
