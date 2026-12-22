@@ -3,6 +3,7 @@ import { HOME_METADATA } from "@/app/_lib/seo";
 import { AppTabBar } from "@/app/_components/app-tab-bar";
 import { HeaderAccount } from "@/app/_components/header-account";
 import { getCatalogRestaurants } from "@/app/_data/restaurants";
+import { CHRISTMAS_PANETTONES } from "@/app/_data/panettones";
 import { RATING_CRITERIA } from "@/domain/rating/criteria";
 import { HERO_LOGO_COUNT, HomeHero, type HeroLogo } from "@/components/home/home-hero";
 import { ParticipateLink, SiteHeader } from "@/components/home/site-header";
@@ -32,7 +33,7 @@ export default async function Home() {
           criteriaCount={RATING_CRITERIA.length}
           logos={heroLogos}
         />
-        <ChristmasSpecial />
+        <ChristmasSpecial panettones={CHRISTMAS_PANETTONES} />
         <TopRestaurants restaurants={restaurants} />
         {/* El catálogo con buscador vive en /ranking; arriba queda solo el adelanto del top. */}
         <MethodologySection />
