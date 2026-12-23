@@ -1,21 +1,23 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, Trophy, type LucideIcon } from "lucide-react";
+import { House, Trophy } from "lucide-react";
 import { cn } from "@/components/lib/utils";
 import { PROFILE_HREF } from "@/components/account/routes";
+import { StockingIcon } from "@/components/christmas/stocking-icon";
 import { TAB_BAR_TEXT } from "./messages";
-import { HOME_HREF, LOGIN_HREF, RANKING_HREF } from "./routes";
+import { CHRISTMAS_HREF, HOME_HREF, LOGIN_HREF, RANKING_HREF } from "./routes";
 import { TAB_ICON_CLASS, TAB_ITEM_CLASS } from "./tab-style";
 
 type Tab = {
   href: string;
   label: string;
   ariaLabel?: string;
-  icon: LucideIcon;
+  /** Un ícono de lucide o uno propio con las mismas props de SVG (la bota navideña). */
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
   /** Muestra el puntito "en vivo" (el duelo). */
   live?: boolean;
 };
@@ -23,6 +25,7 @@ type Tab = {
 const TABS: Tab[] = [
   { href: HOME_HREF, label: TAB_BAR_TEXT.home, icon: House },
   { href: RANKING_HREF, label: TAB_BAR_TEXT.ranking, icon: Trophy },
+  { href: CHRISTMAS_HREF, label: TAB_BAR_TEXT.christmas, icon: StockingIcon },
 ];
 
 /** Rutas que marcan la pestaña de la cuenta como activa. */

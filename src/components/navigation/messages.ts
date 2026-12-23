@@ -3,6 +3,7 @@ export const TAB_BAR_TEXT = {
   label: "Secciones de ComiDeli",
   home: "Inicio",
   ranking: "Ranking",
+  christmas: "Navidad",
   versus: "Versus",
   versusLabel: "Versus: duelo en vivo",
   profile: "Perfil",

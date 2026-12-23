@@ -43,6 +43,7 @@ export const CATALOG_TEXT = {
 
 export const HEADER_TEXT = {
   restaurants: "Ranking",
+  christmas: "Navidad",
   versus: "Versus",
   versusLabel: "Versus: duelo en vivo",
 } as const;
