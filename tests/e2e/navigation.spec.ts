@@ -6,7 +6,7 @@ const TAB_BAR = { name: "Secciones de ComiDeli" };
 test.describe("barra de pestañas en celular", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("muestra Inicio, Ranking, Versus e Ingresar, y marca la página actual", async ({ page }) => {
+  test("muestra Inicio, Ranking, Navidad e Ingresar, y marca la página actual", async ({ page }) => {
     await page.goto("/ranking");
     const bar = page.getByRole("navigation", TAB_BAR);
 
@@ -14,7 +14,7 @@ test.describe("barra de pestañas en celular", () => {
     await expect(bar.getByRole("link", { name: "Ranking" })).toHaveAttribute("aria-current", "page");
     await expect(bar.getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current", "page");
     await expect(bar.getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/");
-    await expect(bar.getByRole("link", { name: "Versus: duelo en vivo" })).toHaveAttribute("href", "/versus");
+    await expect(bar.getByRole("link", { name: "Navidad" })).toHaveAttribute("href", "/especial-navidad");
     await expect(bar.getByRole("link", { name: "Ingresar" })).toHaveAttribute("href", "/login");
   });
 
