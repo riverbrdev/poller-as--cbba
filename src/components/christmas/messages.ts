@@ -23,3 +23,8 @@ export const CHRISTMAS_PAGE_TEXT = {
   closingLead: "Estamos preparando todo para que elijas tu panetón favorito. Mientras tanto, sigue calificando tus pollerías.",
   closingAction: "Ver el ranking de pollos",
 } as const;
+
+export const SNOW_TOGGLE_TEXT = {
+  pause: "Pausar animaciones",
+  resume: "Reanudar animaciones",
+} as const;

@@ -7,6 +7,7 @@ import { CHRISTMAS_BANNER_TEXT } from "@/components/christmas/messages";
 import type { PanettoneCardData } from "@/components/christmas/panettone-card";
 import { PanettoneFan } from "@/components/christmas/panettone-fan";
 import { Snowfall } from "@/components/christmas/snowfall";
+import { SnowToggle } from "@/components/christmas/snow-toggle";
 import { GOLD_BUTTON } from "@/components/christmas/styles";
 import { CHRISTMAS_HREF } from "@/components/navigation/routes";
 
@@ -38,6 +39,8 @@ export function ChristmasSpecial({ panettones }: ChristmasSpecialProps) {
             {CHRISTMAS_BANNER_TEXT.action}
             <ArrowRight aria-hidden="true" />
           </Link>
+          {/* Secundario: ancho automático, a la izquierda y con texto más discreto para que el CTA dorado domine. */}
+          <SnowToggle className="mt-3 text-white/80 sm:ml-3 sm:mt-7" />
         </div>
 
         {/* El abanico también lleva a la página; fuera del tabulador porque el botón ya es el enlace accesible. */}

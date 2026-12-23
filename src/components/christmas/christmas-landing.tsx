@@ -8,6 +8,7 @@ import { CHRISTMAS_PAGE_TEXT } from "./messages";
 import { PanettoneCard, type PanettoneCardData } from "./panettone-card";
 import { PanettoneFan } from "./panettone-fan";
 import { Snowfall } from "./snowfall";
+import { SnowToggle } from "./snow-toggle";
 import { GOLD_BUTTON } from "./styles";
 
 type ChristmasLandingProps = { panettones: readonly PanettoneCardData[] };
@@ -47,20 +48,23 @@ function ChristmasHero({ panettones }: ChristmasLandingProps) {
             <span className="block text-[2rem] leading-[1.05] sm:text-5xl lg:text-[3.25rem]">{CHRISTMAS_PAGE_TEXT.titleStart}</span>
             <span className="relative mt-1 inline-block text-[clamp(3.75rem,19vw,7.5rem)] leading-[0.95] tracking-tighter text-xmas-gold">
               {CHRISTMAS_PAGE_TEXT.titleHighlight}
-              <Sparkle className="absolute -right-6 top-1 size-6 text-xmas-gold-soft sm:-right-9 sm:size-9" />
+              <Sparkle className="absolute -right-4 top-1 size-6 text-xmas-gold-soft sm:-right-6 sm:size-9 md:-right-9" />
               <GoldUnderline />
             </span>
           </h1>
 
           <p className="mt-8 max-w-xl text-base leading-7 text-white/80 sm:text-lg sm:leading-8">{CHRISTMAS_PAGE_TEXT.lead}</p>
 
-          <p className="mt-6 inline-flex items-center gap-2.5 rounded-full bg-white/10 px-4 py-2 text-sm font-bold text-white ring-1 ring-white/15">
-            <span className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full rounded-full bg-xmas-gold opacity-75 motion-safe:animate-ping" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-xmas-gold" />
-            </span>
-            {CHRISTMAS_PAGE_TEXT.status}
-          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <p className="inline-flex items-center gap-2.5 rounded-full bg-white/10 px-4 py-2 text-sm font-bold text-white ring-1 ring-white/15">
+              <span className="relative flex size-2.5">
+                <span className="absolute inline-flex size-full rounded-full bg-xmas-gold opacity-75 status-ping" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-xmas-gold" />
+              </span>
+              {CHRISTMAS_PAGE_TEXT.status}
+            </p>
+            <SnowToggle />
+          </div>
         </div>
 
         <PanettoneFan panettones={panettones} eager className="mx-auto max-w-md lg:max-w-none" />

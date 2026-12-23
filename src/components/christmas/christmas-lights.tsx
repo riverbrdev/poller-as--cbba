@@ -19,7 +19,8 @@ type ChristmasLightsProps = { className?: string };
 /**
  * Guirnalda de luces que cuelga del borde de arriba de un bloque.
  * En celular tiene menos curvas y menos foquitos. Las luces titilan en cadena (globals.css,
- * clase `xmas-bulb`); con "reducir movimiento" quedan encendidas y quietas. Decorativa.
+ * clase `xmas-bulb`); con "reducir movimiento" quedan encendidas y quietas, y el botón de pausa
+ * (SnowToggle) las detiene igual que a la nieve. Decorativa.
  */
 export function ChristmasLights({ className }: ChristmasLightsProps) {
   return (
@@ -67,8 +68,9 @@ function buildBulbs(swoops: number): Bulb[] {
     return {
       left: (x / VIEW_WIDTH) * 100,
       top: (y / VIEW_HEIGHT) * 100,
-      // El foquito sigue la pendiente del cable: inclinado al bajar, derecho en el fondo de la curva.
-      tilt: Math.round((1 - 2 * t) * -16),
+      // Inclinación hacia afuera de la curva: en la mitad izquierda la punta cae a la izquierda y en la
+      // derecha a la derecha, como un foco colgado del cable. Derecho en el fondo (t = 0.5).
+      tilt: Math.round((1 - 2 * t) * 16),
       color: BULB_COLORS[index % BULB_COLORS.length] ?? "gold",
       // Retraso en cadena: la luz recorre la guirnalda.
       delay: (index % 6) * 0.5,

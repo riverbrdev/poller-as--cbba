@@ -43,7 +43,7 @@ export function PanettoneCard({ panettone, number }: PanettoneCardProps) {
           type="button"
           disabled
           aria-label={CHRISTMAS_PAGE_TEXT.voteSoonLabel(panettone.name)}
-          className="mt-auto inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-xmas-wine/30 bg-xmas-wine/5 px-2 text-[13px] font-bold text-xmas-wine disabled:cursor-not-allowed sm:mt-4 sm:text-sm"
+          className="mt-auto inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-xmas-wine/50 bg-xmas-wine/5 px-2 text-sm font-bold text-xmas-wine disabled:cursor-not-allowed sm:mt-4"
         >
           <Clock aria-hidden="true" className="size-4 shrink-0" />
           {CHRISTMAS_PAGE_TEXT.voteSoon}

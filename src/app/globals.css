@@ -90,7 +90,7 @@
 /* ── Nieve del Especial Navidad (Snowfall). Cada copo es una columna del alto del contenedor
    que baja de -100% a 100%, así el copo cruza todo el bloque sin importar su alto.
    Tres capas: lejos (borroso y lento), medio y cerca (cristal que gira).
-   Con movimiento reducido, los copos se quedan quietos repartidos por el fondo. */
+   Con movimiento reducido empiezan quietos, repartidos por el fondo, hasta que la persona los reanude. */
 @keyframes snow-fall {
   from { transform: translateY(-100%); }
   to { transform: translateY(100%); }
@@ -123,21 +123,42 @@
   filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.6));
 }
 
+/* Estado: <html data-snow="playing|paused"> lo pone el botón SnowToggle (WCAG 2.2.2) y controla
+   todas las animaciones del especial: nieve y luces titilantes (bloque bulb-* más abajo).
+   Sin atributo manda el sistema: se anima solo si no se pidió reducir movimiento.
+   Con atributo manda la elección de la persona, incluso con movimiento reducido (si reanuda, se anima).
+   En pausa los copos se congelan donde están (animation-play-state) en vez de saltar. */
+html[data-snow] .snow-flake {
+  animation: snow-fall var(--snow-duration, 12s) linear var(--snow-delay, 0s) infinite;
+}
+html[data-snow] .snow-dot,
+html[data-snow] .snow-sway {
+  animation: snow-sway var(--snow-sway, 4s) ease-in-out var(--snow-delay, 0s) infinite;
+}
+html[data-snow] .snow-crystal {
+  animation: snow-spin var(--snow-spin, 12s) linear infinite;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .snow-flake {
+  html:not([data-snow]) .snow-flake {
     animation: snow-fall var(--snow-duration, 12s) linear var(--snow-delay, 0s) infinite;
   }
-  .snow-dot,
-  .snow-sway {
+  html:not([data-snow]) .snow-dot,
+  html:not([data-snow]) .snow-sway {
     animation: snow-sway var(--snow-sway, 4s) ease-in-out var(--snow-delay, 0s) infinite;
   }
-  .snow-crystal {
+  html:not([data-snow]) .snow-crystal {
     animation: snow-spin var(--snow-spin, 12s) linear infinite;
   }
 }
 
+html[data-snow="paused"] :is(.snow-flake, .snow-dot, .snow-sway, .snow-crystal) {
+  animation-play-state: paused;
+}
+
 /* ── Luces navideñas (ChristmasLights). Cada foquito cuelga del cable con su casquillo y
-   titila en cadena. Con movimiento reducido quedan todos encendidos. */
+   titila en cadena. Usan el mismo estado que la nieve (html[data-snow], botón SnowToggle):
+   sin atributo titilan solo si no se pidió reducir movimiento; "paused" los deja encendidos y quietos. */
 @keyframes bulb-twinkle {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
@@ -175,9 +196,34 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .xmas-bulb {
+  html:not([data-snow]) .xmas-bulb {
     animation: bulb-twinkle 3s ease-in-out var(--bulb-delay, 0s) infinite;
   }
+}
+html[data-snow] .xmas-bulb {
+  animation: bulb-twinkle 3s ease-in-out var(--bulb-delay, 0s) infinite;
+}
+/* En pausa las luces quedan todas encendidas (igual que con movimiento reducido), no a medio apagar.
+   Va después de la regla de arriba para ganarle con la misma especificidad. */
+html[data-snow="paused"] .xmas-bulb {
+  animation: none;
+}
+
+/* Halo del punto de estado (píldora "Especial en curso"). Mismo esquema que los bulbos: se anima con
+   html[data-snow] o, sin atributo, solo si no se pidió reducir movimiento. En pausa queda el punto base. */
+@keyframes status-ping {
+  75%, 100% { transform: scale(2); opacity: 0; }
+}
+html[data-snow] .status-ping {
+  animation: status-ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-snow]) .status-ping {
+    animation: status-ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+}
+html[data-snow="paused"] .status-ping {
+  animation: none;
 }
 
 @theme inline {
@@ -215,7 +261,8 @@
   --color-xmas-pine-light: #34764b;
   --color-xmas-berry: #d94b45;
   --color-xmas-snow: #fdfbf7;
-  --color-xmas-wire: #24120c;
+  /* Cable y casquillos de la guirnalda: dorado tenue, 3:1 o más sobre el guinda (WCAG 1.4.11). */
+  --color-xmas-wire: #b8924f;
   --color-xmas-bulb-red: #ff5a4e;
   --color-xmas-bulb-green: #6fdc8c;
   --color-xmas-bulb-blue: #7cc9ff;
