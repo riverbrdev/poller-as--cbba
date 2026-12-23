@@ -10,6 +10,7 @@ import { ParticipateLink } from "@/components/home/site-header";
 import { RaffleForm } from "@/components/raffle/raffle-form";
 import { RAFFLE_RANKING_HREF } from "@/components/raffle/notice-state";
 import { getRequirementsState } from "@/components/raffle/requirements-state";
+import { RaffleStepsGuide } from "@/components/raffle/raffle-steps-guide";
 import { RaffleRequirements } from "@/components/raffle/raffle-requirements";
 import { RAFFLE_TEXT, RAFFLE_ERROR_TEXT, RAFFLE_TIKTOK_URL } from "@/components/raffle/messages";
 import { buttonVariants } from "@/components/ui/button";
@@ -101,6 +102,7 @@ async function RaffleContent() {
 
   return (
     <div className="flex flex-col gap-8">
+      <RaffleStepsGuide variant="before" />
       <section aria-labelledby="raffle-rules-title">
         <h2 id="raffle-rules-title" className="mb-3 text-lg leading-tight font-bold">{RAFFLE_TEXT.rules.title}</h2>
         <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-muted">

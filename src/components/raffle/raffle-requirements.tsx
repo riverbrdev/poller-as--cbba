@@ -63,13 +63,17 @@ export function RaffleRequirements({ hasRating, hasComment, rankingHref }: Raffl
 
 type RaffleRequirementStepProps = {
   done: boolean;
+  /** Si se da, el círculo muestra este número en vez del check (guía de pasos). */
+  number?: number;
+  /** Paso en el que está la persona ahora mismo. */
+  current?: boolean;
   label: string;
   /** Pista corta de cómo cumplirlo; solo se muestra mientras está pendiente. */
   hint: string;
 };
 
 /** Un paso con icono de check o círculo vacío, el texto del paso y su estado oculto para lectores. */
-function RaffleRequirementStep({ done, label, hint }: RaffleRequirementStepProps) {
+export function RaffleRequirementStep({ done, number, current, label, hint }: RaffleRequirementStepProps) {
   const Icon = done ? CheckIcon : CircleIcon;
 
   return (
@@ -78,18 +82,20 @@ function RaffleRequirementStep({ done, label, hint }: RaffleRequirementStepProps
         aria-hidden="true"
         className={cn(
           "inline-flex size-6 shrink-0 items-center justify-center rounded-full",
-          done ? "bg-brand-dark text-white" : "border border-ink-muted text-ink-muted"
+          done || current ? "bg-brand-dark text-white" : "border border-ink-muted text-ink-muted"
         )}
       >
-        <Icon className="size-4" />
+        {number !== undefined && !done ? <span className="text-xs font-bold">{number}</span> : <Icon className="size-4" />}
       </span>
       <span className="flex flex-col gap-0.5">
-        <span className={cn("text-sm leading-snug", done ? "font-semibold text-ink" : "text-ink-muted")}>
+        <span className={cn("text-sm leading-snug", done || current ? "font-semibold text-ink" : "text-ink-muted")}>
           {label}
         </span>
         {done ? null : <span className="text-xs leading-snug text-ink-muted">{hint}</span>}
       </span>
-      <span className="sr-only">{done ? RAFFLE_TEXT.requirements.done : RAFFLE_TEXT.requirements.pending}</span>
+      <span className="sr-only">
+        {done ? RAFFLE_TEXT.requirements.done : current ? RAFFLE_TEXT.guide.current : RAFFLE_TEXT.requirements.pending}
+      </span>
     </li>
   );
 }
