@@ -13,6 +13,7 @@ import { getRequirementsState } from "@/components/raffle/requirements-state";
 import { RaffleStepsGuide } from "@/components/raffle/raffle-steps-guide";
 import { RaffleProgress } from "@/components/raffle/raffle-progress";
 import { RaffleRequirements } from "@/components/raffle/raffle-requirements";
+import { RaffleSkeleton } from "@/components/raffle/raffle-skeleton";
 import { RAFFLE_TEXT, RAFFLE_ERROR_TEXT, RAFFLE_TIKTOK_URL } from "@/components/raffle/messages";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/lib/utils";
@@ -35,7 +36,7 @@ export default function RafflePage() {
       <SeasonalSiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 md:py-10">
         <h1 className="mb-8 text-3xl leading-tight font-black tracking-tight text-balance sm:text-4xl">{RAFFLE_TEXT.prompt.title}</h1>
-        <Suspense fallback={<p role="status" className="text-base text-ink-muted">Cargando…</p>}>
+        <Suspense fallback={<RaffleSkeleton />}>
           <RaffleContent />
         </Suspense>
       </main>
