@@ -7,6 +7,7 @@ import {
   MAX_TEST_USERS,
   commentFor,
   instantInWindow,
+  isTestUserEmail,
   parseCount,
   profileFor,
   testEmail,
@@ -35,6 +36,20 @@ describe("datos de prueba del sorteo", () => {
     expect(testEmail(7)).toBe("sorteo-test-7@example.test");
     expect(testUsername(7)).toBe("sorteotest7");
     expect(testUsername(MAX_TEST_USERS)).toMatch(/^[a-zA-Z0-9_]{3,20}$/);
+  });
+
+  it("isTestUserEmail solo acepta el formato numérico exacto", () => {
+    expect(isTestUserEmail("sorteo-test-12@example.test")).toBe(true);
+    expect(isTestUserEmail(testEmail(500))).toBe(true);
+    for (const bad of [
+      "sorteo-test-juan@example.test",
+      "sorteo-test-1@example.test.evil",
+      "x-sorteo-test-1@example.test",
+      "sorteo-test-@example.test",
+      "sorteo-test-1@example.test\n",
+    ]) {
+      expect(isTestUserEmail(bad)).toBe(false);
+    }
   });
 
   it("reparte 60/20/10/10 en 150 usuarios", () => {

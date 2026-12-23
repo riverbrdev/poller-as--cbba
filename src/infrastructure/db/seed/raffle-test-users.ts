@@ -8,6 +8,8 @@ import { checkDbHost } from "../safe-host.ts";
 import { raffleEntries, raffleWinners, ratings, restaurants, users } from "../schema.ts";
 import {
   TEST_EMAIL_LIKE,
+  TEST_EMAIL_REGEX_SOURCE,
+  TEST_PASSWORD_HASH,
   commentFor,
   instantInWindow,
   isValidTestData,
@@ -21,6 +23,13 @@ import {
 } from "./raffle-test-data.ts";
 
 const CHUNK = 100;
+
+/** Usuario de prueba de verdad: correo exacto del patrón Y la marca de contraseña. Nunca solo el LIKE. */
+const isTestUserRow = and(
+  like(users.email, TEST_EMAIL_LIKE),
+  sql`${users.email} ~ ${TEST_EMAIL_REGEX_SOURCE}`,
+  eq(users.passwordHash, TEST_PASSWORD_HASH),
+);
 
 function fail(message: string): never {
   console.error(message);
@@ -67,8 +76,8 @@ async function create(rawCount: string | undefined, extra: string[]) {
           name: `Prueba Sorteo ${n}`,
           email: testEmail(n),
           username: testUsername(n),
-          // Valor que no es un hash válido: nadie puede entrar con contraseña. Rol: user por defecto.
-          passwordHash: "!sorteo-test-sin-acceso",
+          // Marca que no es un hash válido: nadie puede entrar con contraseña. Rol: user por defecto.
+          passwordHash: TEST_PASSWORD_HASH,
         })),
       )
       .onConflictDoNothing({ target: users.email })
@@ -79,7 +88,11 @@ async function create(rawCount: string | undefined, extra: string[]) {
   const idByEmail = new Map<string, string>();
   const emails = numbers.map(testEmail);
   for (const part of chunks(emails)) {
-    const found = await db.select({ id: users.id, email: users.email }).from(users).where(inArray(users.email, part));
+    // Solo cuentas de prueba reales: un correo que ya existía con otro passwordHash no se toca.
+    const found = await db
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .where(and(inArray(users.email, part), eq(users.passwordHash, TEST_PASSWORD_HASH)));
     for (const row of found) idByEmail.set(row.email, row.id);
   }
 
@@ -131,7 +144,7 @@ async function cleanup(flags: string[]) {
   if (flags.some((flag) => flag !== "--yes")) fail("Uso: cleanup [--yes]");
   const confirmed = flags.includes("--yes");
 
-  const testUsers = await db.select({ id: users.id }).from(users).where(like(users.email, TEST_EMAIL_LIKE));
+  const testUsers = await db.select({ id: users.id }).from(users).where(isTestUserRow);
   const userIds = testUsers.map((u) => u.id);
   if (userIds.length === 0) {
     console.log("No hay usuarios de prueba del sorteo.");
@@ -160,7 +173,7 @@ async function cleanup(flags: string[]) {
   if (entryIds.length > 0) await db.delete(raffleWinners).where(inArray(raffleWinners.entryId, entryIds));
   for (const part of chunks(userIds)) {
     // Las participaciones y calificaciones caen por cascada al borrar el usuario.
-    await db.delete(users).where(and(inArray(users.id, part), like(users.email, TEST_EMAIL_LIKE)));
+    await db.delete(users).where(and(inArray(users.id, part), isTestUserRow));
   }
   console.log(`Borrados: ${summary}.`);
 }

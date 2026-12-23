@@ -6,7 +6,12 @@ import { normalizeFullName } from "../../../domain/raffle/full-name.ts";
 export const DEFAULT_TEST_USERS = 150;
 export const MAX_TEST_USERS = 500;
 export const TEST_EMAIL_DOMAIN = "example.test";
+/** Solo prefiltro: el criterio real es TEST_EMAIL_REGEX_SOURCE más TEST_PASSWORD_HASH. */
 export const TEST_EMAIL_LIKE = "sorteo-test-%@example.test";
+/** Misma expresión para Postgres (operador ~) y para JavaScript. */
+export const TEST_EMAIL_REGEX_SOURCE = "^sorteo-test-[0-9]+@example\\.test$";
+/** Valor que no es un hash válido: marca a los usuarios de prueba y nadie puede entrar con contraseña. */
+export const TEST_PASSWORD_HASH = "!sorteo-test-sin-acceso";
 
 export type TestProfile = "confirmed" | "no_comment" | "hidden_comment" | "entry_only";
 
@@ -21,6 +26,10 @@ const LAST_NAMES = [
 
 export function testEmail(n: number): string {
   return `sorteo-test-${n}@${TEST_EMAIL_DOMAIN}`;
+}
+
+export function isTestUserEmail(email: string): boolean {
+  return new RegExp(TEST_EMAIL_REGEX_SOURCE).test(email);
 }
 
 export function testUsername(n: number): string {

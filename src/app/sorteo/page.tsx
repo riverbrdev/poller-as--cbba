@@ -56,8 +56,6 @@ async function RaffleContent() {
     redirect(`/onboarding/username?callbackUrl=${callbackUrl}`);
   }
 
-  const status = await useCases.getMyRaffleStatus(session.user.id);
-
   if (!open) {
     return (
       <section className="flex flex-col gap-4">
@@ -68,6 +66,8 @@ async function RaffleContent() {
       </section>
     );
   }
+
+  const status = await useCases.getMyRaffleStatus(session.user.id);
 
   if (status.participated) {
     const hasRating = status.progress?.hasRating ?? false;
