@@ -14,6 +14,7 @@ import { SeasonalSiteHeader } from "@/app/_components/seasonal-site-header";
 import { ParticipateLink } from "@/components/home/site-header";
 import { SiteFooter } from "@/components/home/site-footer";
 import { VersusBoard } from "@/components/versus/versus-board";
+import { VersusSkeleton } from "@/components/versus/versus-skeleton";
 
 export const metadata: Metadata = {
   title: "Lolo Chicken vs. Ricono · ComiDeli",
@@ -28,7 +29,7 @@ export default function VersusPage() {
       <div className="mb-6">
         <BackHomeLink />
       </div>
-      <Suspense fallback={<p role="status" className="py-16 text-center text-ink-muted">Cargando el duelo…</p>}><Duel /></Suspense>
+      <Suspense fallback={<VersusSkeleton />}><Duel /></Suspense>
     </main>
     <SiteFooter />
     <AppTabBar />
