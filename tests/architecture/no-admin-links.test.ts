@@ -49,7 +49,7 @@ describe("enlaces al área de administración", () => {
   it("solo el menú de la cuenta usa ADMIN_HREF, y lo muestra únicamente con isAdmin", () => {
     const users = files()
       .filter((file) => ADMIN_HREF_USE.test(readFileSync(file, "utf8")))
-      .map((file) => relative(ROOT, file))
+      .map((file) => relative(ROOT, file).replaceAll("\\", "/"))
       .sort();
 
     expect(users).toEqual([ADMIN_ROUTE_FILE, ADMIN_MENU_FILE].sort());
