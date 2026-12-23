@@ -32,6 +32,16 @@ describe("redirectFor", () => {
     expect(redirectFor({ pathname: "/onboarding/username", hasSession: true, hasUsername: false })).toBeNull();
   });
 
+  it("el sorteo pide sesión y username antes de participar", () => {
+    expect(redirectFor({ pathname: "/sorteo", hasSession: false, hasUsername: false })).toBe(
+      "/login?callbackUrl=%2Fsorteo",
+    );
+    expect(redirectFor({ pathname: "/sorteo", hasSession: true, hasUsername: false })).toBe(
+      "/onboarding/username?callbackUrl=%2Fsorteo",
+    );
+    expect(redirectFor({ pathname: "/sorteo", hasSession: true, hasUsername: true })).toBeNull();
+  });
+
   it("el área de administración pide sesión y username antes de llegar a la página (spec 003)", () => {
     expect(redirectFor({ pathname: "/admin", hasSession: false, hasUsername: false })).toBe(
       "/login?callbackUrl=%2Fadmin",
