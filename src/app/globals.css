@@ -226,15 +226,14 @@ html[data-snow="paused"] .status-ping {
   animation: none;
 }
 
-/* Brillo del botón flotante del sorteo. Mismo esquema que la nieve (html[data-snow], botón de pausa,
-   WCAG 2.2.2): se anima con html[data-snow] o, sin atributo, solo si no se pidió reducir movimiento.
-   En pausa o con movimiento reducido queda el halo estático fuerte (aro nítido + resplandor), sin movimiento.
+/* Brillo del botón flotante del sorteo. Es INDEPENDIENTE del Especial Navidad: no mira html[data-snow] ni
+   se apaga con "Pausar animaciones" de la nieve. Solo se detiene con el movimiento reducido del sistema
+   (prefers-reduced-motion: reduce), donde queda el halo estático fuerte (aro nítido + resplandor).
    .raffle-glow y .raffle-ring son spans hijos (no la sombra del enlace) para no pisar su anillo de foco;
    con foco visible se ocultan para que el anillo de foco quede libre.
-   Límite de 5 s (WCAG 2.2.2): el botón de pausa solo existe durante el Especial Navidad (hasta 2026-12-28) y el
-   sorteo dura hasta 2026-12-31, así que ninguna animación es infinita: glow 2.4 s x 2, ring 2.2 s x 2 y shine
-   3.2 s x 1 (todas terminan antes de ~5 s). Al terminar, sin fill-mode, vuelven a su estado base: halo fijo
-   fuerte visible, anillo con opacidad 0 y destello fuera del botón. Hover y foco no reinician nada.
+   Animación continua (infinite) por decisión del dueño del producto: el botón debe llamar la atención todo el
+   sorteo (hasta 2026-12-31). Pendiente: no hay control de pausa propio (WCAG 2.2.2), conviene agregar uno.
+   glow 2.4 s, ring 2.2 s y shine 3.2 s, todas en bucle. Hover y foco no reinician nada.
    El anillo crece poco en celular (--raffle-ring-end) para no salirse de la pantalla (right-4). */
 @keyframes raffle-glow {
   0%, 100% { opacity: 0.55; transform: scale(1); }
@@ -273,28 +272,16 @@ html[data-snow="paused"] .status-ping {
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
   transform: translateX(-160%) skewX(-20deg);
 }
-html[data-snow] .raffle-glow {
-  animation: raffle-glow 2.4s ease-in-out 2;
-}
-html[data-snow] .raffle-ring {
-  animation: raffle-ring 2.2s cubic-bezier(0, 0, 0.2, 1) 2;
-}
-html[data-snow] .raffle-shine::after {
-  animation: raffle-shine 3.2s ease-in-out 1;
-}
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-snow]) .raffle-glow {
-    animation: raffle-glow 2.4s ease-in-out 2;
+  .raffle-glow {
+    animation: raffle-glow 2.4s ease-in-out infinite;
   }
-  html:not([data-snow]) .raffle-ring {
-    animation: raffle-ring 2.2s cubic-bezier(0, 0, 0.2, 1) 2;
+  .raffle-ring {
+    animation: raffle-ring 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
   }
-  html:not([data-snow]) .raffle-shine::after {
-    animation: raffle-shine 3.2s ease-in-out 1;
+  .raffle-shine::after {
+    animation: raffle-shine 3.2s ease-in-out infinite;
   }
-}
-html[data-snow="paused"] :is(.raffle-glow, .raffle-ring, .raffle-shine::after) {
-  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   html .raffle-glow,
