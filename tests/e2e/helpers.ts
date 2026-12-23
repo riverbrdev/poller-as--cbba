@@ -6,6 +6,7 @@ import { bcryptPasswordHasher } from "@/infrastructure/auth/bcrypt-password-hash
 import { createDb } from "@/infrastructure/db/client";
 import { createDrizzleUserRepository } from "@/infrastructure/db/user-repository";
 import { users } from "@/infrastructure/db/schema";
+import { assertSafeE2eEnvironment } from "./db-guard";
 
 // Todo dato de prueba lleva este prefijo: así la limpieza no toca cuentas reales.
 const E2E_EMAIL_DOMAIN = "@example.com";
@@ -37,6 +38,7 @@ export async function useOwnClientIp(context: BrowserContext): Promise<void> {
 
 /** Cuenta con contraseña, creada directo en la base (más rápido que pasar por el formulario). */
 export async function createPasswordUser(options: { username: string; email: string }) {
+  assertSafeE2eEnvironment();
   const result = await repo.create({
     username: options.username,
     googleId: null,
@@ -53,6 +55,7 @@ export async function createPasswordUser(options: { username: string; email: str
 
 /** Cuenta de Google sin username: el estado en el que queda tras el primer ingreso con Google. */
 export async function createGoogleUserWithoutUsername(suffix = randomSuffix()) {
+  assertSafeE2eEnvironment();
   const result = await repo.create({
     username: null,
     googleId: `e2e-google-${suffix}`,
@@ -69,6 +72,7 @@ export async function createGoogleUserWithoutUsername(suffix = randomSuffix()) {
 
 /** Cuenta de Google con username, como la de alguien que ya completó el onboarding. */
 export async function createGoogleUser(suffix = randomSuffix()) {
+  assertSafeE2eEnvironment();
   const result = await repo.create({
     username: e2eUsername(suffix),
     googleId: `e2e-google-${suffix}`,
@@ -91,6 +95,7 @@ export const E2E_ADMIN_EMAIL = `${E2E_PREFIX}admin${E2E_EMAIL_DOMAIN}`;
 
 /** Reutiliza el admin de prueba si ya existe (el correo es único) y le asegura el rol admin. */
 export async function getOrCreateGoogleAdmin() {
+  assertSafeE2eEnvironment();
   const existing = await repo.findByEmail(E2E_ADMIN_EMAIL);
   if (existing) {
     return repo.setRole(existing.id, "admin");
@@ -111,11 +116,13 @@ export async function getOrCreateGoogleAdmin() {
 
 /** Cambia el rol directo en la base, como lo haría alguien a mano (corte urgente). */
 export async function setUserRole(userId: string, role: "user" | "admin") {
+  assertSafeE2eEnvironment();
   return repo.setRole(userId, role);
 }
 
 /** Relee la cuenta desde la base, para comprobar su rol después de una petición. */
 export async function findUserById(userId: string) {
+  assertSafeE2eEnvironment();
   return repo.findById(userId);
 }
 
@@ -150,5 +157,6 @@ export async function currentSession(page: Page): Promise<{ user?: { id?: string
  * La llama global-setup.ts al empezar y al terminar cada corrida.
  */
 export async function deleteE2eUsers(): Promise<void> {
+  assertSafeE2eEnvironment();
   await db.delete(users).where(like(users.email, `${E2E_PREFIX}%${E2E_EMAIL_DOMAIN}`));
 }
