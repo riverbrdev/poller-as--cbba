@@ -1,5 +1,14 @@
 import { createGetVersus, createVoteVersus } from "@/application/versus/versus";
 import { createDrizzleVersusRepository } from "@/infrastructure/db/versus-repository";
+import { createJoinRaffle } from "@/application/raffle/join-raffle";
+import { createGetMyRaffleStatus } from "@/application/raffle/get-my-raffle-status";
+import { createListRaffleEntries } from "@/application/raffle/list-raffle-entries";
+import { createDrawRaffleWinners } from "@/application/raffle/draw-raffle-winners";
+import { createDrawReplacementWinner } from "@/application/raffle/draw-replacement-winner";
+import { createMarkRaffleWinnerClaimed } from "@/application/raffle/mark-raffle-winner-claimed";
+import { createListRaffleWinners } from "@/application/raffle/list-raffle-winners";
+import { createDrizzleRaffleRepository } from "@/infrastructure/db/raffle-repository";
+import { secureRandomInt } from "@/infrastructure/random/secure-random";
 // Raíz de composición: une los casos de uso de application/ con sus implementaciones de infrastructure/.
 // app/ y components/ nunca importan de aquí los detalles de infraestructura, solo los casos de uso.
 import { createAuthenticateWithPassword } from "@/application/user/authenticate-with-password";
@@ -41,6 +50,8 @@ const versusVotes = createDrizzleVersusRepository(db);
 // Lista de admins (spec 003, FR-002): configuración del servidor, nunca del código.
 const adminEmails = parseAdminAllowlist(process.env.ADMIN_EMAILS);
 const getAdminAccess = createGetAdminAccess({ users, adminEmails });
+const raffle = createDrizzleRaffleRepository(db);
+const now = () => new Date();
 
 export const useCases = {
   getVersus: createGetVersus({ votes: versusVotes, restaurants, users }),
@@ -63,6 +74,13 @@ export const useCases = {
   listRestaurantReviews: createListRestaurantReviews({ reviews }),
   getViewerReviewState: createGetViewerReviewState({ users, ratings, helpfulVotes }),
   setReviewHelpful: createSetReviewHelpful({ users, reviews, helpfulVotes }),
+  joinRaffle: createJoinRaffle({ users, raffle, now }),
+  getMyRaffleStatus: createGetMyRaffleStatus({ raffle, now }),
+  listRaffleEntries: createListRaffleEntries({ raffle, getAdminAccess }),
+  drawRaffleWinners: createDrawRaffleWinners({ raffle, getAdminAccess, now, randomInt: secureRandomInt }),
+  drawReplacementWinner: createDrawReplacementWinner({ raffle, getAdminAccess, now, randomInt: secureRandomInt }),
+  markRaffleWinnerClaimed: createMarkRaffleWinnerClaimed({ raffle, getAdminAccess, now }),
+  listRaffleWinners: createListRaffleWinners({ raffle, getAdminAccess, now }),
 };
 
 // Helper de petición: app/ lo toma de aquí porque no puede importar infrastructure/ directamente.
@@ -76,4 +94,6 @@ export const rateLimiters = {
   rating: createIpRateLimiter(RATE_LIMIT_RULES.rating),
   // Se usa con la clave `user:<id>`.
   helpful: createIpRateLimiter(RATE_LIMIT_RULES.helpful),
+  // Se usa con la clave `user:<id>`.
+  raffle: createIpRateLimiter(RATE_LIMIT_RULES.raffle),
 };
