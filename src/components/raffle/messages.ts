@@ -27,8 +27,6 @@ export const RAFFLE_TEXT = {
     // "Sorteo" + " de 100 pollos": en celular se ve solo el corto y el resto queda para lectores de pantalla.
     short: "Sorteo",
     longSuffix: " de 100 pollos",
-    // Para quien ya participó pero aún no confirmó: no se debe olvidar.
-    completeLabel: "Completa tu sorteo",
   },
   prompt: {
     title: "Sorteo de 100 pollos 🍗",
@@ -58,6 +56,15 @@ export const RAFFLE_TEXT = {
     commentHint: "El comentario va dentro de tu calificación, en la página de la pollería.",
     commentLead: "Ya calificaste. Abre la pollería que calificaste y escribe tu comentario en tu calificación.",
     allDone: "¡Tu participación cuenta! Solo falta esperar el sorteo.",
+  },
+  notice: {
+    regionLabel: "Estado del sorteo",
+    pendingPrefix: "Sorteo: te falta",
+    rate: "calificar una pollería",
+    comment: "dejar tu comentario",
+    both: "calificar una pollería y dejar tu comentario",
+    success: "¡Listo! Tu participación ya cuenta",
+    back: "Volver al sorteo",
   },
   verify: {
     button: "Verificar mis pasos",

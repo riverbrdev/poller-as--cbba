@@ -8,6 +8,7 @@ import { joinRaffleAction } from "@/app/_actions/raffle";
 import { isRaffleOpenNow } from "@/app/_data/raffle-window";
 import { ParticipateLink } from "@/components/home/site-header";
 import { RaffleForm } from "@/components/raffle/raffle-form";
+import { RAFFLE_RANKING_HREF } from "@/components/raffle/notice-state";
 import { getRequirementsState } from "@/components/raffle/requirements-state";
 import { RaffleRequirements } from "@/components/raffle/raffle-requirements";
 import { RAFFLE_TEXT, RAFFLE_ERROR_TEXT, RAFFLE_TIKTOK_URL } from "@/components/raffle/messages";
@@ -92,7 +93,7 @@ async function RaffleContent() {
             </p>
           )}
         </div>
-        <RaffleRequirements hasRating={hasRating} hasComment={hasComment} rankingHref="/ranking" />
+        <RaffleRequirements hasRating={hasRating} hasComment={hasComment} rankingHref={RAFFLE_RANKING_HREF} />
         <TiktokLink />
       </section>
     );
