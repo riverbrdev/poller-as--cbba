@@ -26,6 +26,8 @@ type RatingFormProps = {
   /** La foto llega ya renderizada desde la página (shell estático); el formulario solo la ubica. */
   hero: RatingHeroSlots;
   action: (state: RatingFormState, formData: FormData) => Promise<RatingFormState>;
+  /** Si participa en el sorteo abierto, la pantalla de éxito ofrece volver a él. Solo presentación. */
+  showRaffleLink?: boolean;
   /**
    * El voto que ya tenía esta persona (o null). Lo resuelve el mismo componente, no la página:
    * así, cuando la página se vuelve a renderizar justo después de votar (updateTag), React conserva
@@ -61,7 +63,7 @@ function SubmitButton({ disabled, pending }: { disabled: boolean; pending: boole
   );
 }
 
-export function RatingForm({ restaurant, hero, action, alreadyRated }: RatingFormProps) {
+export function RatingForm({ restaurant, hero, action, alreadyRated, showRaffleLink = false }: RatingFormProps) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const [scores, setScores] = useState<Partial<RatingScores>>({});
   const [comment, setComment] = useState("");
@@ -88,7 +90,7 @@ export function RatingForm({ restaurant, hero, action, alreadyRated }: RatingFor
         <div className="mt-6">
           <RatedScores scores={scores} />
         </div>
-        <AfterVoteLinks slug={restaurant.slug} />
+        <AfterVoteLinks slug={restaurant.slug} showRaffleLink={showRaffleLink} autoReturn />
       </RatingLayout>
     );
   }
@@ -101,6 +103,7 @@ export function RatingForm({ restaurant, hero, action, alreadyRated }: RatingFor
         hero={hero}
         scores={alreadyRated.scores}
         comment={alreadyRated.comment}
+        showRaffleLink={showRaffleLink}
       />
     );
   }

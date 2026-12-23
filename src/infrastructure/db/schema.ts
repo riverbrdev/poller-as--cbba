@@ -1,13 +1,16 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   check,
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
   smallint,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -175,3 +178,88 @@ export const versusVotes = pgTable("versus_votes", {
   check("versus_duel_check", sql`${table.duelId} = 'lolo-vs-ricono'`),
   check("versus_choice_check", sql`${table.choice} in ('lolo-chicken', 'ricono')`),
 ]);
+/** Sorteo de 100 pollos. La fecha límite de participación se valida en el servidor, no aquí. */
+export const raffleEntries = pgTable(
+  "raffle_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    fullName: varchar("full_name", { length: 80 }).notNull(),
+    phone: varchar("phone", { length: 8 }).notNull(),
+    createdAt,
+  },
+  (table) => [
+    // Una participación por cuenta y por celular, garantizado por la base.
+    unique("raffle_entries_user_unique").on(table.userId),
+    unique("raffle_entries_phone_unique").on(table.phone),
+    index("raffle_entries_created_at_idx").on(table.createdAt),
+    // Celular boliviano: 8 dígitos que empiezan con 6 o 7.
+    check("raffle_entries_phone_format_check", sql`${table.phone} ~ '^[67][0-9]{7}$'`),
+    check(
+      "raffle_entries_full_name_length_check",
+      sql`char_length(btrim(${table.fullName})) between 5 and 80`,
+    ),
+  ],
+);
+
+/** Solo se agregan filas: un sorteo inicial (único en la vida) y los de reemplazo que haga falta. */
+export const raffleDraws = pgTable(
+  "raffle_draws",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: text("kind").$type<"initial" | "replacement">().notNull(),
+    drawnBy: uuid("drawn_by").references(() => users.id, { onDelete: "set null" }),
+    drawnAt: timestamp("drawn_at", { withTimezone: true }).notNull().defaultNow(),
+    requestedCount: integer("requested_count").notNull(),
+    // Cuántas participaciones confirmadas había al sortear.
+    eligibleCount: integer("eligible_count").notNull(),
+    reason: text("reason"),
+  },
+  (table) => [
+    uniqueIndex("raffle_draws_single_initial_unique").on(table.kind).where(sql`${table.kind} = 'initial'`),
+    check("raffle_draws_kind_check", sql`${table.kind} in ('initial', 'replacement')`),
+    check("raffle_draws_requested_count_check", sql`${table.requestedCount} > 0`),
+    check("raffle_draws_eligible_count_check", sql`${table.eligibleCount} >= 0`),
+    check(
+      "raffle_draws_reason_check",
+      sql`${table.kind} <> 'replacement' or (${table.reason} is not null and char_length(btrim(${table.reason})) between 5 and 200)`,
+    ),
+  ],
+);
+
+/**
+ * Estado derivado, no guardado: reclamado si claimed_at no es null; vencido si claimed_at es null
+ * y now() > claim_deadline_at; pendiente en otro caso.
+ */
+export const raffleWinners = pgTable(
+  "raffle_winners",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    drawId: uuid("draw_id")
+      .notNull()
+      .references(() => raffleDraws.id, { onDelete: "cascade" }),
+    // Nulo si la entrada se borra (ON DELETE SET NULL). El UNIQUE sigue valiendo: los NULL no chocan.
+    entryId: uuid("entry_id").references(() => raffleEntries.id, { onDelete: "set null" }),
+    // Nombre y celular del ganador se copian al sortear precisamente por si la entrada se borra
+    // (por ejemplo al borrar la cuenta): el premio se puede seguir reclamando.
+    fullName: varchar("full_name", { length: 80 }).notNull(),
+    phone: varchar("phone", { length: 8 }).notNull(),
+    claimDeadlineAt: timestamp("claim_deadline_at", { withTimezone: true }).notNull(),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    claimedBy: uuid("claimed_by").references(() => users.id, { onDelete: "set null" }),
+    replacesWinnerId: uuid("replaces_winner_id").references((): AnyPgColumn => raffleWinners.id),
+    createdAt,
+  },
+  (table) => [
+    // Una entrada gana una sola vez; un premio vencido tiene a lo sumo un reemplazo.
+    unique("raffle_winners_entry_unique").on(table.entryId),
+    unique("raffle_winners_replaces_unique").on(table.replacesWinnerId),
+    index("raffle_winners_draw_idx").on(table.drawId),
+    check(
+      "raffle_winners_claimed_after_created_check",
+      sql`${table.claimedAt} is null or ${table.claimedAt} >= ${table.createdAt}`,
+    ),
+  ],
+);

@@ -12,6 +12,7 @@ import { ParticipateLink } from "@/components/home/site-header";
 import { SiteFooter } from "@/components/home/site-footer";
 import { MethodologySection } from "@/components/home/methodology-section";
 import { TopRestaurants } from "@/components/home/top-restaurants";
+import { RafflePrompt } from "@/app/_components/raffle-prompt";
 import { ChristmasSpecial } from "@/components/home/christmas-special";
 
 export const metadata = HOME_METADATA;
@@ -55,6 +56,9 @@ export default async function Home() {
       </main>
       <SiteFooter />
       <AppTabBar />
+      <Suspense fallback={null}>
+        <RafflePrompt />
+      </Suspense>
     </div>
   );
 }

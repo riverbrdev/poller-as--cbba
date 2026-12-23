@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { submitRatingAction } from "@/app/_actions/rating";
+import { loadRaffleProgress } from "@/app/_data/raffle-notice";
 import { getActiveRestaurants, getRestaurantBySlug } from "@/app/_data/restaurants";
 import { RatingForm } from "@/components/rating/rating-form";
 import { RatingFormSkeleton } from "@/components/rating/rating-form-skeleton";
@@ -106,5 +107,16 @@ async function RatingGate({
   const mine = await useCases.getMyRating(session.user.id, restaurantId);
   const alreadyRated = mine ? { scores: mine.scores, comment: mine.comment } : null;
 
-  return <RatingForm restaurant={restaurant} hero={hero} action={submitRatingAction} alreadyRated={alreadyRated} />;
+  // Solo presentación: quien participa en el sorteo abierto ve "Volver al sorteo" tras calificar.
+  const showRaffleLink = (await loadRaffleProgress()) !== null;
+
+  return (
+    <RatingForm
+      restaurant={restaurant}
+      hero={hero}
+      action={submitRatingAction}
+      alreadyRated={alreadyRated}
+      showRaffleLink={showRaffleLink}
+    />
+  );
 }

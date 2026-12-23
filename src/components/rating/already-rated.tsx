@@ -11,10 +11,11 @@ type AlreadyRatedProps = {
   hero: RatingHeroSlots;
   scores: RatingScores;
   comment: string | null;
+  showRaffleLink?: boolean;
 };
 
 /** Quien ya votó ve sus notas en solo lectura: los votos son definitivos (SPEC regla 1). */
-export function AlreadyRated({ slug, restaurantName, hero, scores, comment }: AlreadyRatedProps) {
+export function AlreadyRated({ slug, restaurantName, hero, scores, comment, showRaffleLink = false }: AlreadyRatedProps) {
   const overall = overallScore(scores) ?? 0;
 
   return (
@@ -39,7 +40,7 @@ export function AlreadyRated({ slug, restaurantName, hero, scores, comment }: Al
       ) : null}
 
       <p className="mt-6 text-center text-xs text-ink-muted">Las calificaciones son definitivas y no se pueden cambiar.</p>
-      <AfterVoteLinks slug={slug} />
+      <AfterVoteLinks slug={slug} showRaffleLink={showRaffleLink} />
     </RatingLayout>
   );
 }

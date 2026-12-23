@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { RaffleNoticeGate } from "@/app/_components/raffle-notice-gate";
 import { AppTabBar } from "@/app/_components/app-tab-bar";
 import { HeaderAccount } from "@/app/_components/header-account";
 import {
@@ -78,6 +79,9 @@ export default function RestaurantPage({ params, searchParams }: RestaurantPageP
   return (
     <div className="min-h-screen bg-cream text-ink">
       <SeasonalSiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
+      <Suspense fallback={null}>
+        <RaffleNoticeGate searchParams={searchParams} />
+      </Suspense>
       <Suspense fallback={<DetailSkeleton />}>
         <RestaurantDetail params={params} searchParams={searchParams} />
       </Suspense>
