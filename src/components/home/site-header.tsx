@@ -12,10 +12,12 @@ import { HEADER_TEXT } from "./messages";
 type SiteHeaderProps = {
   /** Zona de la cuenta a la derecha: "Ingresar" o el menú del usuario. */
   account: ReactNode;
+  /** Si el enlace a Navidad aparece. Lo decide el servidor según la temporada. */
+  showChristmas?: boolean;
 };
 
 /** Header común de las páginas públicas. En celular solo muestra el logo; la navegación va en la barra de abajo. */
-export function SiteHeader({ account }: SiteHeaderProps) {
+export function SiteHeader({ account, showChristmas = true }: SiteHeaderProps) {
   return (
     // Fijo arriba. Su alto (--header-h, globals.css) lo usa el buscador del ranking para pegarse justo debajo.
     <header className="site-header sticky top-0 z-40 h-(--header-h) border-b border-line bg-white/90 shadow-sm backdrop-blur-md">
@@ -28,10 +30,12 @@ export function SiteHeader({ account }: SiteHeaderProps) {
         {/* Bajo 768px la navegación vive en la barra de pestañas de abajo (BottomTabBar): aquí solo queda el logo. */}
         <nav aria-label="Navegación principal" className="ml-auto hidden shrink-0 items-center gap-6 text-sm font-bold md:flex">
           <Link href={RANKING_HREF} className="inline-flex min-h-11 items-center transition-colors hover:text-brand-ink">{HEADER_TEXT.restaurants}</Link>
-          <Link href={CHRISTMAS_HREF} className="group inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-brand-ink">
-            <StockingIcon className="size-5 transition-transform group-hover:-rotate-12 motion-reduce:transition-none motion-reduce:group-hover:rotate-0" />
-            {HEADER_TEXT.christmas}
-          </Link>
+          {showChristmas && (
+            <Link href={CHRISTMAS_HREF} className="group inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-brand-ink">
+              <StockingIcon className="size-5 transition-transform group-hover:-rotate-12 motion-reduce:transition-none motion-reduce:group-hover:rotate-0" />
+              {HEADER_TEXT.christmas}
+            </Link>
+          )}
           {account}
         </nav>
       </div>

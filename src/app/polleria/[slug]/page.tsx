@@ -20,7 +20,8 @@ import { auth } from "@/composition/auth";
 import { useCases } from "@/composition/container";
 import { RATING_CRITERIA } from "@/domain/rating/criteria";
 import { MIN_VOTES_FOR_RANKING } from "@/domain/rating/ranking";
-import { ParticipateLink, SiteHeader } from "@/components/home/site-header";
+import { SeasonalSiteHeader } from "@/app/_components/seasonal-site-header";
+import { ParticipateLink } from "@/components/home/site-header";
 import { SiteFooter } from "@/components/home/site-footer";
 import { DetailActions } from "@/components/restaurant/detail-actions";
 import { DetailSkeleton } from "@/components/restaurant/detail-skeleton";
@@ -76,7 +77,7 @@ export async function generateMetadata({ params }: Pick<RestaurantPageProps, "pa
 export default function RestaurantPage({ params, searchParams }: RestaurantPageProps) {
   return (
     <div className="min-h-screen bg-cream text-ink">
-      <SiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
+      <SeasonalSiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
       <Suspense fallback={<DetailSkeleton />}>
         <RestaurantDetail params={params} searchParams={searchParams} />
       </Suspense>

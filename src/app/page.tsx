@@ -1,18 +1,31 @@
 import { Suspense } from "react";
 import { HOME_METADATA } from "@/app/_lib/seo";
 import { AppTabBar } from "@/app/_components/app-tab-bar";
+import { SeasonalSiteHeader } from "@/app/_components/seasonal-site-header";
 import { HeaderAccount } from "@/app/_components/header-account";
 import { getCatalogRestaurants } from "@/app/_data/restaurants";
+import { isChristmasSeasonNow } from "@/app/_data/christmas-season";
 import { CHRISTMAS_PANETTONES } from "@/app/_data/panettones";
 import { RATING_CRITERIA } from "@/domain/rating/criteria";
 import { HERO_LOGO_COUNT, HomeHero, type HeroLogo } from "@/components/home/home-hero";
-import { ParticipateLink, SiteHeader } from "@/components/home/site-header";
+import { ParticipateLink } from "@/components/home/site-header";
 import { SiteFooter } from "@/components/home/site-footer";
 import { MethodologySection } from "@/components/home/methodology-section";
 import { TopRestaurants } from "@/components/home/top-restaurants";
 import { ChristmasSpecial } from "@/components/home/christmas-special";
 
 export const metadata = HOME_METADATA;
+
+const christmasSpecial = <ChristmasSpecial panettones={CHRISTMAS_PANETTONES} />;
+
+/**
+ * El banner solo vive durante la temporada. La hora se lee en el pedido (isChristmasSeasonNow usa connection()),
+ * por eso va en su propio Suspense y el resto de la portada sigue prerenderizada. Mientras se lee se muestra el
+ * banner, que es lo normal en temporada y evita un salto de layout.
+ */
+async function SeasonalChristmasSpecial() {
+  return (await isChristmasSeasonNow()) ? christmasSpecial : null;
+}
 
 export default async function Home() {
   const { restaurants, zones } = await getCatalogRestaurants();
@@ -24,7 +37,7 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-cream text-ink">
-      <SiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
+      <SeasonalSiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
 
       <main>
         <HomeHero
@@ -33,7 +46,9 @@ export default async function Home() {
           criteriaCount={RATING_CRITERIA.length}
           logos={heroLogos}
         />
-        <ChristmasSpecial panettones={CHRISTMAS_PANETTONES} />
+        <Suspense fallback={christmasSpecial}>
+          <SeasonalChristmasSpecial />
+        </Suspense>
         <TopRestaurants restaurants={restaurants} />
         {/* El catálogo con buscador vive en /ranking; arriba queda solo el adelanto del top. */}
         <MethodologySection />

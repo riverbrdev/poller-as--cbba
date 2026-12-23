@@ -11,6 +11,7 @@ import { StockingIcon } from "@/components/christmas/stocking-icon";
 import { TAB_BAR_TEXT } from "./messages";
 import { CHRISTMAS_HREF, HOME_HREF, LOGIN_HREF, RANKING_HREF } from "./routes";
 import { TAB_ICON_CLASS, TAB_ITEM_CLASS } from "./tab-style";
+import { filterSeasonalTabs } from "./tabs";
 
 type Tab = {
   href: string;
@@ -38,6 +39,8 @@ const isWithin = (pathname: string, href: string) =>
 type BottomTabBarProps = {
   /** Pestaña de la cuenta: "Ingresar" o el menú del usuario. Llega del servidor porque depende de la sesión. */
   account: ReactNode;
+  /** Si la pestaña Navidad aparece. Lo decide el servidor según la temporada; no se calcula en el cliente. */
+  showChristmas?: boolean;
 };
 
 /**
@@ -45,7 +48,7 @@ type BottomTabBarProps = {
  * Queda al alcance del pulgar y siempre visible, salvo cuando el teclado está abierto.
  * No se monta en calificar, login, registro ni onboarding: ahí el botón de enviar es lo único abajo.
  */
-export function BottomTabBar({ account }: BottomTabBarProps) {
+export function BottomTabBar({ account, showChristmas = true }: BottomTabBarProps) {
   const pathname = usePathname();
   const isTyping = useIsTyping();
 
@@ -61,7 +64,7 @@ export function BottomTabBar({ account }: BottomTabBarProps) {
         )}
       >
         <ul className="mx-auto flex max-w-md items-stretch gap-1 px-2 py-1">
-          {TABS.map((tab) => {
+          {filterSeasonalTabs(TABS, showChristmas).map((tab) => {
             const active = isWithin(pathname, tab.href);
             const Icon = tab.icon;
             return (

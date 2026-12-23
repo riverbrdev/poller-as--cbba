@@ -5,7 +5,8 @@ import { cache, Suspense } from "react";
 import { AppTabBar } from "@/app/_components/app-tab-bar";
 import { HeaderAccount } from "@/app/_components/header-account";
 import { AdminWelcome } from "@/components/admin/admin-welcome";
-import { ParticipateLink, SiteHeader } from "@/components/home/site-header";
+import { SeasonalSiteHeader } from "@/app/_components/seasonal-site-header";
+import { ParticipateLink } from "@/components/home/site-header";
 import { auth } from "@/composition/auth";
 import { useCases } from "@/composition/container";
 
@@ -53,7 +54,7 @@ export default async function AdminPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-cream text-ink">
-      <SiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
+      <SeasonalSiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 md:py-10">
         <AdminWelcome username={admin.username} />
       </main>

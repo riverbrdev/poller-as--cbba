@@ -10,7 +10,8 @@ import { useCases } from "@/composition/container";
 import { AppTabBar } from "@/app/_components/app-tab-bar";
 import { HeaderAccount } from "@/app/_components/header-account";
 import { voteVersusAction } from "@/app/_actions/versus";
-import { ParticipateLink, SiteHeader } from "@/components/home/site-header";
+import { SeasonalSiteHeader } from "@/app/_components/seasonal-site-header";
+import { ParticipateLink } from "@/components/home/site-header";
 import { SiteFooter } from "@/components/home/site-footer";
 import { VersusBoard } from "@/components/versus/versus-board";
 
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 };
 export default function VersusPage() {
   return <div className="flex min-h-screen flex-col bg-cream text-ink">
-    <SiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
+    <SeasonalSiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-8">
       <div className="mb-6">
         <BackHomeLink />

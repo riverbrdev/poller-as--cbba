@@ -10,7 +10,8 @@ import { HeaderAccount } from "@/app/_components/header-account";
 import { ACCOUNT_TEXT } from "@/components/account/messages";
 import { ProfileCard } from "@/components/account/profile-card";
 import { PROFILE_HREF } from "@/components/account/routes";
-import { ParticipateLink, SiteHeader } from "@/components/home/site-header";
+import { SeasonalSiteHeader } from "@/app/_components/seasonal-site-header";
+import { ParticipateLink } from "@/components/home/site-header";
 import { auth } from "@/composition/auth";
 import { useCases } from "@/composition/container";
 
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
 export default function MyProfilePage() {
   return (
     <div className="flex min-h-screen flex-col bg-cream text-ink">
-      <SiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
+      <SeasonalSiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 md:py-10">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
