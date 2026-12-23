@@ -226,6 +226,63 @@ html[data-snow="paused"] .status-ping {
   animation: none;
 }
 
+/* Brillo calmado del botón flotante del sorteo. Mismo esquema que la nieve (html[data-snow], botón de
+   pausa, WCAG 2.2.2): se anima con html[data-snow] o, sin atributo, solo si no se pidió reducir movimiento;
+   en pausa o con movimiento reducido queda un halo estático sutil, sin movimiento.
+   .raffle-glow es un span hijo (no la sombra del enlace) para no pisar el anillo de foco del botón. */
+@keyframes raffle-glow {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.08); }
+}
+@keyframes raffle-shine {
+  0%, 78% { transform: translateX(-160%) skewX(-20deg); }
+  100% { transform: translateX(460%) skewX(-20deg); }
+}
+.raffle-glow {
+  opacity: 0.6;
+  box-shadow: 0 0 14px 3px color-mix(in srgb, currentColor 55%, transparent);
+}
+.raffle-shine::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 28%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.28), transparent);
+  transform: translateX(-160%) skewX(-20deg);
+}
+html[data-snow] .raffle-glow {
+  animation: raffle-glow 3.2s ease-in-out infinite;
+}
+html[data-snow] .raffle-shine::after {
+  animation: raffle-shine 5.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-snow]) .raffle-glow {
+    animation: raffle-glow 3.2s ease-in-out infinite;
+  }
+  html:not([data-snow]) .raffle-shine::after {
+    animation: raffle-shine 5.5s ease-in-out infinite;
+  }
+}
+html[data-snow="paused"] :is(.raffle-glow, .raffle-shine::after) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html .raffle-glow,
+  html .raffle-shine::after {
+    animation: none;
+  }
+}
+html[data-snow="paused"] .raffle-shine::after {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html .status-ping {
+    animation: none;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
