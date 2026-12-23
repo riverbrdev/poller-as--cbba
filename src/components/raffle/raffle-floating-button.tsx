@@ -24,6 +24,7 @@ export function RaffleFloatingButton() {
       )}
     >
       <span aria-hidden="true" className="raffle-glow pointer-events-none absolute inset-0 -z-10 rounded-full text-brand" />
+      <span aria-hidden="true" className="raffle-ring pointer-events-none absolute inset-0 -z-10 rounded-full text-brand" />
       <span aria-hidden="true" className="raffle-shine pointer-events-none absolute inset-0 overflow-hidden rounded-full" />
       <Drumstick aria-hidden="true" />
       {RAFFLE_TEXT.button.short}

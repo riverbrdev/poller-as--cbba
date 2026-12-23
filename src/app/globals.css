@@ -226,56 +226,82 @@ html[data-snow="paused"] .status-ping {
   animation: none;
 }
 
-/* Brillo calmado del botón flotante del sorteo. Mismo esquema que la nieve (html[data-snow], botón de
-   pausa, WCAG 2.2.2): se anima con html[data-snow] o, sin atributo, solo si no se pidió reducir movimiento;
-   en pausa o con movimiento reducido queda un halo estático sutil, sin movimiento.
-   .raffle-glow es un span hijo (no la sombra del enlace) para no pisar el anillo de foco del botón. */
+/* Brillo del botón flotante del sorteo. Mismo esquema que la nieve (html[data-snow], botón de pausa,
+   WCAG 2.2.2): se anima con html[data-snow] o, sin atributo, solo si no se pidió reducir movimiento.
+   En pausa o con movimiento reducido queda el halo estático fuerte (aro nítido + resplandor), sin movimiento.
+   .raffle-glow y .raffle-ring son spans hijos (no la sombra del enlace) para no pisar su anillo de foco;
+   con foco visible se ocultan para que el anillo de foco quede libre.
+   El anillo crece poco en celular (--raffle-ring-end) para no salirse de la pantalla (right-4). */
 @keyframes raffle-glow {
-  0%, 100% { opacity: 0.35; transform: scale(1); }
-  50% { opacity: 0.9; transform: scale(1.08); }
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+@keyframes raffle-ring {
+  0% { opacity: 0.75; transform: scale(1); }
+  80%, 100% { opacity: 0; transform: scale(var(--raffle-ring-end, 1.12)); }
 }
 @keyframes raffle-shine {
-  0%, 78% { transform: translateX(-160%) skewX(-20deg); }
-  100% { transform: translateX(460%) skewX(-20deg); }
+  0%, 62% { transform: translateX(-160%) skewX(-20deg); }
+  100% { transform: translateX(480%) skewX(-20deg); }
 }
 .raffle-glow {
-  opacity: 0.6;
-  box-shadow: 0 0 14px 3px color-mix(in srgb, currentColor 55%, transparent);
+  opacity: 0.85;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, currentColor 45%, transparent),
+    0 0 22px 6px color-mix(in srgb, currentColor 70%, transparent);
+}
+.raffle-ring {
+  --raffle-ring-end: 1.12;
+  opacity: 0;
+  border: 2px solid currentColor;
+}
+@media (min-width: 48rem) {
+  .raffle-ring {
+    --raffle-ring-end: 1.35;
+  }
 }
 .raffle-shine::after {
   content: "";
   position: absolute;
   inset-block: 0;
   left: 0;
-  width: 28%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.28), transparent);
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
   transform: translateX(-160%) skewX(-20deg);
 }
 html[data-snow] .raffle-glow {
-  animation: raffle-glow 3.2s ease-in-out infinite;
+  animation: raffle-glow 2.4s ease-in-out infinite;
+}
+html[data-snow] .raffle-ring {
+  animation: raffle-ring 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 html[data-snow] .raffle-shine::after {
-  animation: raffle-shine 5.5s ease-in-out infinite;
+  animation: raffle-shine 3.2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-snow]) .raffle-glow {
-    animation: raffle-glow 3.2s ease-in-out infinite;
+    animation: raffle-glow 2.4s ease-in-out infinite;
+  }
+  html:not([data-snow]) .raffle-ring {
+    animation: raffle-ring 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
   }
   html:not([data-snow]) .raffle-shine::after {
-    animation: raffle-shine 5.5s ease-in-out infinite;
+    animation: raffle-shine 3.2s ease-in-out infinite;
   }
 }
-html[data-snow="paused"] :is(.raffle-glow, .raffle-shine::after) {
+html[data-snow="paused"] :is(.raffle-glow, .raffle-ring, .raffle-shine::after) {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   html .raffle-glow,
+  html .raffle-ring,
   html .raffle-shine::after {
     animation: none;
   }
 }
-html[data-snow="paused"] .raffle-shine::after {
-  animation: none;
+a:focus-visible > :is(.raffle-glow, .raffle-ring) {
+  animation: none !important;
+  opacity: 0 !important;
 }
 @media (prefers-reduced-motion: reduce) {
   html .status-ping {
