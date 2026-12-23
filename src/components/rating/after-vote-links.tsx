@@ -8,7 +8,7 @@ import { RaffleAutoReturn } from "@/components/raffle/raffle-auto-return";
 
 /** Después de votar (o si ya votó): ver su reseña en el perfil de la pollería, o volver al catálogo. */
 /** `showRaffleLink`: la persona participa en el sorteo abierto, así que se le ofrece volver a él. */
-/** `autoReturn`: solo tras calificar con éxito; vuelve solo al sorteo (con cuenta atrás y opción de quedarse). */
+/** `autoReturn`: solo tras calificar con éxito; vuelve solo al sorteo (con una barra y opción de quedarse). */
 export function AfterVoteLinks({ slug, showRaffleLink = false, autoReturn = false }: { slug: string; showRaffleLink?: boolean; autoReturn?: boolean }) {
   return (
     <div className="mt-6 flex flex-col gap-3">
