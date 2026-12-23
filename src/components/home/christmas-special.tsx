@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/components/lib/utils";
+import { ChristmasLights } from "@/components/christmas/christmas-lights";
 import { PineBranches, Sparkle } from "@/components/christmas/decorations";
 import { CHRISTMAS_BANNER_TEXT } from "@/components/christmas/messages";
 import type { PanettoneCardData } from "@/components/christmas/panettone-card";
 import { PanettoneFan } from "@/components/christmas/panettone-fan";
 import { Snowfall } from "@/components/christmas/snowfall";
 import { GOLD_BUTTON } from "@/components/christmas/styles";
+import { CHRISTMAS_HREF } from "@/components/navigation/routes";
 
 type ChristmasSpecialProps = { panettones: readonly PanettoneCardData[] };
 
@@ -17,8 +19,9 @@ export function ChristmasSpecial({ panettones }: ChristmasSpecialProps) {
       aria-labelledby="christmas-special-title"
       className="relative isolate overflow-hidden bg-xmas-wine bg-[radial-gradient(120%_90%_at_85%_0%,var(--color-xmas-wine)_0%,var(--color-xmas-wine-dark)_100%)] text-white"
     >
-      <Snowfall flakes={28} seed={5} className="-z-10" />
+      <Snowfall flakes={44} seed={5} className="-z-10" />
       <PineBranches className="top-0" />
+      <ChristmasLights className="top-0" />
       <PineBranches className="bottom-0 rotate-180" />
 
       <div className="mx-auto grid max-w-7xl items-center gap-6 px-5 py-14 sm:px-8 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,28rem)] lg:gap-14 lg:py-20">
@@ -31,14 +34,14 @@ export function ChristmasSpecial({ panettones }: ChristmasSpecialProps) {
             {CHRISTMAS_BANNER_TEXT.title}
           </h2>
           <p className="mt-4 max-w-lg text-sm leading-7 text-white/80 sm:text-base">{CHRISTMAS_BANNER_TEXT.lead}</p>
-          <Link href="/especial-navidad" className={cn(GOLD_BUTTON, "mt-7 w-full sm:w-auto")}>
+          <Link href={CHRISTMAS_HREF} className={cn(GOLD_BUTTON, "mt-7 w-full sm:w-auto")}>
             {CHRISTMAS_BANNER_TEXT.action}
             <ArrowRight aria-hidden="true" />
           </Link>
         </div>
 
         {/* El abanico también lleva a la página; fuera del tabulador porque el botón ya es el enlace accesible. */}
-        <Link href="/especial-navidad" tabIndex={-1} aria-hidden="true" className="mx-auto block w-full max-w-sm lg:max-w-none">
+        <Link href={CHRISTMAS_HREF} tabIndex={-1} aria-hidden="true" className="mx-auto block w-full max-w-sm lg:max-w-none">
           <PanettoneFan panettones={panettones} />
         </Link>
       </div>

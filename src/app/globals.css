@@ -89,6 +89,7 @@
 
 /* ── Nieve del Especial Navidad (Snowfall). Cada copo es una columna del alto del contenedor
    que baja de -100% a 100%, así el copo cruza todo el bloque sin importar su alto.
+   Tres capas: lejos (borroso y lento), medio y cerca (cristal que gira).
    Con movimiento reducido, los copos se quedan quietos repartidos por el fondo. */
 @keyframes snow-fall {
   from { transform: translateY(-100%); }
@@ -98,6 +99,9 @@
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(var(--snow-drift, 12px)); }
 }
+@keyframes snow-spin {
+  to { rotate: 360deg; }
+}
 
 .snow-flake {
   position: absolute;
@@ -105,19 +109,74 @@
   height: 100%;
   transform: translateY(var(--snow-rest, 50%));
 }
-.snow-flake > span {
-  display: block;
+.snow-dot,
+.snow-sway { display: block; }
+.snow-dot {
   border-radius: 9999px;
   background: var(--color-xmas-snow);
-  box-shadow: 0 0 6px rgb(255 255 255 / 0.55);
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.5);
+}
+.snow-far .snow-dot { filter: blur(1px); box-shadow: none; }
+.snow-crystal {
+  display: block;
+  color: var(--color-xmas-snow);
+  filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.6));
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .snow-flake {
     animation: snow-fall var(--snow-duration, 12s) linear var(--snow-delay, 0s) infinite;
   }
-  .snow-flake > span {
+  .snow-dot,
+  .snow-sway {
     animation: snow-sway var(--snow-sway, 4s) ease-in-out var(--snow-delay, 0s) infinite;
+  }
+  .snow-crystal {
+    animation: snow-spin var(--snow-spin, 12s) linear infinite;
+  }
+}
+
+/* ── Luces navideñas (ChristmasLights). Cada foquito cuelga del cable con su casquillo y
+   titila en cadena. Con movimiento reducido quedan todos encendidos. */
+@keyframes bulb-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.xmas-bulb-holder {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: -50% -1px;
+  transform-origin: 50% 0;
+}
+.xmas-bulb-cap {
+  width: 6px;
+  height: 5px;
+  border-radius: 1px 1px 2px 2px;
+  background: var(--color-xmas-wire);
+}
+.xmas-bulb {
+  width: 9px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%;
+  background: radial-gradient(circle at 38% 30%, rgb(255 255 255 / 0.9) 0 14%, var(--bulb) 48%);
+  box-shadow: 0 0 8px 1px var(--bulb), 0 0 20px 5px color-mix(in srgb, var(--bulb) 40%, transparent);
+}
+.xmas-bulb-gold { --bulb: var(--color-xmas-gold); }
+.xmas-bulb-red { --bulb: var(--color-xmas-bulb-red); }
+.xmas-bulb-green { --bulb: var(--color-xmas-bulb-green); }
+.xmas-bulb-blue { --bulb: var(--color-xmas-bulb-blue); }
+
+/* En pantallas anchas los foquitos crecen un poco para no verse perdidos en la guirnalda. */
+@media (width >= 40rem) {
+  .xmas-bulb-holder { scale: 1.35; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .xmas-bulb {
+    animation: bulb-twinkle 3s ease-in-out var(--bulb-delay, 0s) infinite;
   }
 }
 
@@ -156,6 +215,10 @@
   --color-xmas-pine-light: #34764b;
   --color-xmas-berry: #d94b45;
   --color-xmas-snow: #fdfbf7;
+  --color-xmas-wire: #24120c;
+  --color-xmas-bulb-red: #ff5a4e;
+  --color-xmas-bulb-green: #6fdc8c;
+  --color-xmas-bulb-blue: #7cc9ff;
   --shadow-gift: 0 18px 40px rgb(20 4 6 / 0.45);
   /* Elevación de ComiDeli: sombras cálidas (tono de --color-ink) en tres niveles. */
   --shadow-soft: 0 2px 8px rgb(58 35 20 / 0.04);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/components/lib/utils";
 import { RANKING_HREF } from "@/components/navigation/routes";
+import { ChristmasLights } from "./christmas-lights";
 import { PineBranches, Sparkle, SnowDrift } from "./decorations";
 import { CHRISTMAS_PAGE_TEXT } from "./messages";
 import { PanettoneCard, type PanettoneCardData } from "./panettone-card";
@@ -31,8 +32,9 @@ function ChristmasHero({ panettones }: ChristmasLandingProps) {
       aria-labelledby="christmas-title"
       className="relative isolate overflow-hidden bg-xmas-wine bg-[radial-gradient(120%_80%_at_80%_0%,var(--color-xmas-wine)_0%,var(--color-xmas-wine-dark)_100%)] text-white"
     >
-      <Snowfall flakes={40} seed={11} className="-z-10" />
+      <Snowfall flakes={64} seed={11} className="-z-10" />
       <PineBranches className="top-0" />
+      <ChristmasLights className="top-0" />
 
       <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 pb-20 pt-16 sm:px-8 sm:pb-28 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-14 lg:pb-32">
         <div className={enter}>
@@ -111,7 +113,7 @@ function Closing() {
   return (
     <section aria-labelledby="closing-title" className="mx-auto max-w-7xl px-5 pb-16 sm:px-8 sm:pb-20">
       <div className="relative isolate overflow-hidden rounded-3xl bg-xmas-pine px-6 py-10 text-white sm:px-12 sm:py-12">
-        <Snowfall flakes={16} seed={23} className="-z-10" />
+        <Snowfall flakes={24} seed={23} className="-z-10" />
         <div className="max-w-xl">
           <h2 id="closing-title" className="text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
             {CHRISTMAS_PAGE_TEXT.closingTitle}
