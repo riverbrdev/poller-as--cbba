@@ -1,3 +1,5 @@
+import { createGetPanettoneVoting } from "@/application/panettone/get-panettone-voting";
+import { createVotePanettone } from "@/application/panettone/vote-panettone";
 import { createGetVersus, createVoteVersus } from "@/application/versus/versus";
 import { createDrizzleVersusRepository } from "@/infrastructure/db/versus-repository";
 import { createJoinRaffle } from "@/application/raffle/join-raffle";
@@ -33,6 +35,7 @@ import { parseAdminAllowlist } from "@/domain/user/admin";
 import { bcryptPasswordHasher } from "@/infrastructure/auth/bcrypt-password-hasher";
 import { createDb } from "@/infrastructure/db/client";
 import { createDrizzleHelpfulVoteRepository } from "@/infrastructure/db/helpful-vote-repository";
+import { createDrizzlePanettoneVoteRepository } from "@/infrastructure/db/panettone-vote-repository";
 import { createDrizzleRatingRepository } from "@/infrastructure/db/rating-repository";
 import { createDrizzleRestaurantRepository } from "@/infrastructure/db/restaurant-repository";
 import { createDrizzleReviewRepository } from "@/infrastructure/db/review-repository";
@@ -47,6 +50,7 @@ const reviews = createDrizzleReviewRepository(db);
 const helpfulVotes = createDrizzleHelpfulVoteRepository(db);
 const hasher = bcryptPasswordHasher;
 const versusVotes = createDrizzleVersusRepository(db);
+const panettoneVotes = createDrizzlePanettoneVoteRepository(db);
 // Lista de admins (spec 003, FR-002): configuración del servidor, nunca del código.
 const adminEmails = parseAdminAllowlist(process.env.ADMIN_EMAILS);
 const getAdminAccess = createGetAdminAccess({ users, adminEmails });
@@ -54,6 +58,8 @@ const raffle = createDrizzleRaffleRepository(db);
 const now = () => new Date();
 
 export const useCases = {
+  getPanettoneVoting: createGetPanettoneVoting({ votes: panettoneVotes }),
+  votePanettone: createVotePanettone({ votes: panettoneVotes, users }),
   getVersus: createGetVersus({ votes: versusVotes, restaurants, users }),
   voteVersus: createVoteVersus({ votes: versusVotes, restaurants, users }),
   registerWithPassword: createRegisterWithPassword({ users, hasher }),
@@ -96,4 +102,6 @@ export const rateLimiters = {
   helpful: createIpRateLimiter(RATE_LIMIT_RULES.helpful),
   // Se usa con la clave `user:<id>`.
   raffle: createIpRateLimiter(RATE_LIMIT_RULES.raffle),
+  // Se usa con la clave `user:<id>`.
+  panettoneVote: createIpRateLimiter(RATE_LIMIT_RULES.panettoneVote),
 };

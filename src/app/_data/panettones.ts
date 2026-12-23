@@ -1,8 +1,8 @@
 import type { PanettoneCardData } from "@/components/christmas/panettone-card";
 
 /**
- * Panetones del Especial Navidad: solo las versiones con chispas o trocitos de chocolate. Datos fijos mientras no exista la votación (sin base de datos).
- * Las fotos están en public/panetones/<slug>.webp, igual que las pollerías en public/pollerias/.
+ * Panetones del Especial Navidad: solo las versiones con chispas o trocitos de chocolate.
+ * Los slugs se validan contra domain/panettone/choices.ts; las fotos están en public/panetones/<slug>.webp.
  * El sabor de cada uno sale de lo que dice su empaque.
  */
 export const CHRISTMAS_PANETTONES: readonly PanettoneCardData[] = [

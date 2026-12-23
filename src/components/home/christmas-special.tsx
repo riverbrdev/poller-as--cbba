@@ -11,10 +11,14 @@ import { SnowToggle } from "@/components/christmas/snow-toggle";
 import { GOLD_BUTTON } from "@/components/christmas/styles";
 import { CHRISTMAS_HREF } from "@/components/navigation/routes";
 
-type ChristmasSpecialProps = { panettones: readonly PanettoneCardData[] };
+type ChristmasSpecialProps = {
+  panettones: readonly PanettoneCardData[];
+  /** Total de votos y líder, en vivo; opcional mientras carga la lectura cacheada. */
+  summary?: { total: number; leaderName: string | null } | null;
+};
 
-/** Banner del Especial Navidad en la portada: guinda con nieve, el abanico de panetones y el enlace a la página. */
-export function ChristmasSpecial({ panettones }: ChristmasSpecialProps) {
+/** Banner del Especial Navidad en la portada: guinda con nieve, el abanico de panetones y el enlace a la votación. */
+export function ChristmasSpecial({ panettones, summary = null }: ChristmasSpecialProps) {
   return (
     <section
       aria-labelledby="christmas-special-title"
@@ -35,6 +39,12 @@ export function ChristmasSpecial({ panettones }: ChristmasSpecialProps) {
             {CHRISTMAS_BANNER_TEXT.title}
           </h2>
           <p className="mt-4 max-w-lg text-sm leading-7 text-white/80 sm:text-base">{CHRISTMAS_BANNER_TEXT.lead}</p>
+          {summary && summary.total > 0 ? (
+            <p className="mt-3 text-sm font-bold text-xmas-gold">
+              {CHRISTMAS_BANNER_TEXT.voteCount(summary.total)}
+              {summary.leaderName ? ` · ${CHRISTMAS_BANNER_TEXT.leading(summary.leaderName)}` : ""}
+            </p>
+          ) : null}
           <Link href={CHRISTMAS_HREF} className={cn(GOLD_BUTTON, "mt-7 w-full sm:w-auto")}>
             {CHRISTMAS_BANNER_TEXT.action}
             <ArrowRight aria-hidden="true" />

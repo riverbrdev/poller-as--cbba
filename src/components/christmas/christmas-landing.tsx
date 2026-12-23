@@ -1,33 +1,46 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/components/lib/utils";
+import type { PanettoneVotingView } from "@/app/_data/panettone-votes";
 import { RANKING_HREF } from "@/components/navigation/routes";
 import { ChristmasLights } from "./christmas-lights";
+import type { PanettoneVoteFormState } from "./form-state";
 import { PineBranches, Sparkle, SnowDrift } from "./decorations";
 import { CHRISTMAS_PAGE_TEXT } from "./messages";
-import { PanettoneCard, type PanettoneCardData } from "./panettone-card";
+import type { PanettoneCardData } from "./panettone-card";
 import { PanettoneFan } from "./panettone-fan";
+import { PanettoneVoteGrid } from "./panettone-vote-grid";
 import { Snowfall } from "./snowfall";
 import { SnowToggle } from "./snow-toggle";
 import { GOLD_BUTTON } from "./styles";
 
-type ChristmasLandingProps = { panettones: readonly PanettoneCardData[] };
+type ChristmasLandingProps = {
+  panettones: readonly PanettoneCardData[];
+  voting: PanettoneVotingView;
+  action: (state: PanettoneVoteFormState, formData: FormData) => Promise<PanettoneVoteFormState>;
+};
 
 // Entra una sola vez al cargar. Con "reducir movimiento" no se anima (motion-safe).
 const enter = "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-700";
 
-/** Página del Especial Navidad: portada guinda con nieve, las tarjetas de los panetones y un cierre. */
-export function ChristmasLanding({ panettones }: ChristmasLandingProps) {
+/** Página del Especial Navidad: portada guinda con nieve, votación en vivo y cierre. */
+export function ChristmasLanding({ panettones, voting, action }: ChristmasLandingProps) {
   return (
     <>
-      <ChristmasHero panettones={panettones} />
-      <Contenders panettones={panettones} />
+      <ChristmasHero panettones={panettones} voting={voting} />
+      <Contenders voting={voting} action={action} />
       <Closing />
     </>
   );
 }
 
-function ChristmasHero({ panettones }: ChristmasLandingProps) {
+function ChristmasHero({
+  panettones,
+  voting,
+}: {
+  panettones: readonly PanettoneCardData[];
+  voting: PanettoneVotingView;
+}) {
   return (
     <section
       aria-labelledby="christmas-title"
@@ -65,6 +78,12 @@ function ChristmasHero({ panettones }: ChristmasLandingProps) {
             </p>
             <SnowToggle />
           </div>
+
+          <p className="mt-5 text-sm font-bold text-xmas-gold">
+            {CHRISTMAS_PAGE_TEXT.voteCount(voting.total)}
+            {voting.leaderName ? ` · ${CHRISTMAS_PAGE_TEXT.leading(voting.leaderName)}` : ""}
+          </p>
+          <p className="mt-1 text-xs font-semibold text-white/70">{CHRISTMAS_PAGE_TEXT.rule}</p>
         </div>
 
         <PanettoneFan panettones={panettones} eager className="mx-auto max-w-md lg:max-w-none" />
@@ -91,7 +110,13 @@ function GoldUnderline() {
   );
 }
 
-function Contenders({ panettones }: ChristmasLandingProps) {
+function Contenders({
+  voting,
+  action,
+}: {
+  voting: PanettoneVotingView;
+  action: (state: PanettoneVoteFormState, formData: FormData) => Promise<PanettoneVoteFormState>;
+}) {
   return (
     <section aria-labelledby="contenders-title" className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
       <div className="mb-6 max-w-2xl sm:mb-8">
@@ -102,13 +127,15 @@ function Contenders({ panettones }: ChristmasLandingProps) {
         <p className="mt-2 text-base text-ink-muted">{CHRISTMAS_PAGE_TEXT.contendersLead}</p>
       </div>
 
-      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5">
-        {panettones.map((panettone, index) => (
-          <li key={panettone.slug}>
-            <PanettoneCard panettone={panettone} number={index + 1} />
-          </li>
-        ))}
-      </ol>
+      <PanettoneVoteGrid
+        cards={voting.cards}
+        action={action}
+        myChoiceName={voting.myChoiceName}
+        accessNotice={voting.accessNotice}
+        total={voting.total}
+        leaderName={voting.leaderName}
+        tied={voting.tied}
+      />
     </section>
   );
 }

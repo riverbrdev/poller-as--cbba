@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { PANETTONE_SLUGS } from "@/domain/panettone/choices";
 import {
   type AnyPgColumn,
   check,
@@ -178,6 +179,29 @@ export const versusVotes = pgTable("versus_votes", {
   check("versus_duel_check", sql`${table.duelId} = 'lolo-vs-ricono'`),
   check("versus_choice_check", sql`${table.choice} in ('lolo-chicken', 'ricono')`),
 ]);
+/**
+ * Upvote del Especial Navidad: la clave primaria es user_id, así que cada persona vota una sola vez,
+ * elige un solo panetón y no puede cambiarlo (respaldado en la base, no solo en código).
+ */
+export const panettoneVotes = pgTable(
+  "panettone_votes",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    panettoneSlug: text("panettone_slug").notNull(),
+    createdAt,
+  },
+  (table) => [
+    // La lista de candidatos viene del dominio (src/domain/panettone/choices.ts).
+    check(
+      "panettone_votes_slug_check",
+      sql`${table.panettoneSlug} in (${sql.raw(PANETTONE_SLUGS.map((slug) => `'${slug}'`).join(", "))})`,
+    ),
+    index("panettone_votes_slug_idx").on(table.panettoneSlug),
+  ],
+);
+
 /** Sorteo de 100 pollos. La fecha límite de participación se valida en el servidor, no aquí. */
 export const raffleEntries = pgTable(
   "raffle_entries",

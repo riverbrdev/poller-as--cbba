@@ -9,12 +9,13 @@ type PanettoneFanProps = {
   className?: string;
 };
 
-// Cada foto entra girada como una carta en abanico. Posiciones para 4 panetones.
+// Cada foto entra girada como una carta en abanico. Posiciones para los 5 panetones.
 const FAN_POSITIONS = [
-  "left-0 top-[14%] -rotate-[11deg] z-10",
-  "left-[22%] top-[3%] -rotate-[4deg] z-20",
-  "left-[44%] top-[5%] rotate-[5deg] z-30",
-  "left-[64%] top-[16%] rotate-[12deg] z-20",
+  "left-0 top-[17%] -rotate-[11deg] z-10",
+  "left-[17%] top-[7%] -rotate-[5deg] z-20",
+  "left-[34%] top-[3%] rotate-0 z-30",
+  "left-[51%] top-[7%] rotate-[5deg] z-20",
+  "left-[68%] top-[17%] rotate-[11deg] z-10",
 ] as const;
 
 /** Las fotos de los panetones abiertas en abanico. Decorativo: los nombres ya están en la página. */
@@ -27,7 +28,7 @@ export function PanettoneFan({ panettones, eager = false, className }: Panettone
         <div
           key={panettone.slug}
           className={cn(
-            "absolute w-[36%] overflow-hidden rounded-2xl border-4 border-white bg-white shadow-gift",
+            "absolute w-[32%] overflow-hidden rounded-2xl border-4 border-white bg-white shadow-gift",
             FAN_POSITIONS[index],
           )}
         >

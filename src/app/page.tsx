@@ -6,6 +6,7 @@ import { HeaderAccount } from "@/app/_components/header-account";
 import { getCatalogRestaurants } from "@/app/_data/restaurants";
 import { isChristmasSeasonNow } from "@/app/_data/christmas-season";
 import { CHRISTMAS_PANETTONES } from "@/app/_data/panettones";
+import { getPanettoneSummary } from "@/app/_data/panettone-votes";
 import { RATING_CRITERIA } from "@/domain/rating/criteria";
 import { HERO_LOGO_COUNT, HomeHero, type HeroLogo } from "@/components/home/home-hero";
 import { ParticipateLink } from "@/components/home/site-header";
@@ -25,7 +26,10 @@ const christmasSpecial = <ChristmasSpecial panettones={CHRISTMAS_PANETTONES} />;
  * banner, que es lo normal en temporada y evita un salto de layout.
  */
 async function SeasonalChristmasSpecial() {
-  return (await isChristmasSeasonNow()) ? christmasSpecial : null;
+  if (!(await isChristmasSeasonNow())) return null;
+  const summary = await getPanettoneSummary();
+  const leaderName = CHRISTMAS_PANETTONES.find((item) => item.slug === summary.leader)?.name ?? null;
+  return <ChristmasSpecial panettones={CHRISTMAS_PANETTONES} summary={{ total: summary.total, leaderName }} />;
 }
 
 export default async function Home() {

@@ -50,6 +50,13 @@
       "when": 1798000130579,
       "tag": "0006_raffle",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798065728782,
+      "tag": "0007_panettone_votes",
+      "breakpoints": true
     }
   ]
 }
