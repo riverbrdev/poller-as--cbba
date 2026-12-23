@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RAFFLE_TEXT } from "@/components/raffle/messages";
 import { checkFullName, checkPhone, isLiveIssue } from "@/components/raffle/field-validation";
 import { normalizeBolivianMobile } from "@/domain/raffle/phone";
 import { normalizeFullName } from "@/domain/raffle/full-name";
@@ -19,7 +20,7 @@ describe("checkPhone", () => {
     expect(checkPhone(input).valid).toBe(normalizeBolivianMobile(input) !== null);
   });
 
-  it("marca los dígitos de más apenas se escriben", () => {
+  it("marca un número demasiado largo apenas se escriben", () => {
     expect(checkPhone("712345678").issue).toBe("tooMany");
     expect(isLiveIssue("tooMany")).toBe(true);
   });
@@ -41,7 +42,7 @@ describe("checkPhone", () => {
     expect(isLiveIssue(checkPhone("+59").issue)).toBe(false);
   });
 
-  it("faltan dígitos solo cuenta como problema al salir del campo", () => {
+  it("que falten números solo cuenta como problema al salir del campo", () => {
     expect(checkPhone("712").issue).toBe("tooFew");
     expect(isLiveIssue("tooFew")).toBe(false);
   });
@@ -67,5 +68,14 @@ describe("checkFullName", () => {
 
   it("marca un nombre demasiado largo", () => {
     expect(checkFullName("a".repeat(81)).issue).toBe("tooLong");
+  });
+});
+
+describe("mensajes", () => {
+  it("hay un mensaje para cada problema, sin jerga de dígitos", () => {
+    const all = [...Object.values(RAFFLE_TEXT.form.phoneErrors), ...Object.values(RAFFLE_TEXT.form.nameErrors)];
+    expect(all.every((text) => text.length > 0 && !/sobran|dígitos/i.test(text))).toBe(true);
+    expect(Object.keys(RAFFLE_TEXT.form.phoneErrors).sort()).toEqual(["badStart", "invalidChars", "tooFew", "tooMany"]);
+    expect(Object.keys(RAFFLE_TEXT.form.nameErrors).sort()).toEqual(["invalidChars", "missingSurname", "tooLong", "tooShort"]);
   });
 });

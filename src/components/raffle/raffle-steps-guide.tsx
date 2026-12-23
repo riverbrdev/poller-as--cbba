@@ -20,10 +20,10 @@ export function RaffleStepsGuide(props: RaffleStepsGuideProps) {
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 id={titleId} className="text-lg leading-tight font-bold text-ink">
+        <h2 id={titleId} className="text-xl leading-tight font-bold tracking-tight text-ink text-balance">
           {before ? t.title : t.afterTitle}
         </h2>
-        <p className="text-sm leading-relaxed font-semibold text-brand-ink">{before ? t.warning : t.afterWarning}</p>
+        <p className="max-w-prose text-base leading-relaxed font-semibold text-brand-ink text-pretty">{before ? t.warning : t.afterWarning}</p>
       </div>
       <ol className="flex flex-col gap-2">
         {before ? <RaffleRequirementStep done={false} current number={1} label={t.dataStep} hint={t.dataHint} /> : null}

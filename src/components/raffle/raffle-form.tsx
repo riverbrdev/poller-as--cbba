@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/components/lib/utils";
 import { INITIAL_RAFFLE_FORM_STATE, type RaffleFormState } from "./form-state";
-import { checkFullName, checkPhone, isLiveIssue, PHONE_DIGITS } from "./field-validation";
+import { checkFullName, checkPhone, isLiveIssue } from "./field-validation";
 import { RAFFLE_TEXT, RAFFLE_TIKTOK_URL } from "./messages";
 import { RAFFLE_RANKING_HREF } from "./notice-state";
 import { RaffleStepsGuide } from "./raffle-steps-guide";
@@ -50,7 +50,7 @@ export function RaffleForm({ action }: RaffleFormProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <h2 className="text-lg leading-tight font-bold text-ink">{RAFFLE_TEXT.form.title}</h2>
+      <h2 className="text-xl leading-tight font-bold tracking-tight text-ink text-balance">{RAFFLE_TEXT.form.title}</h2>
       <form
         action={formAction}
         onSubmit={handleSubmit}
@@ -77,7 +77,6 @@ export function RaffleForm({ action }: RaffleFormProps) {
           phone={phone}
           onFullName={setFullName}
           onPhone={setPhone}
-          phoneDigits={phoneCheck.digits}
         />
         {state.error ? (
           <p role="alert" className="rounded-xl border border-destructive/40 bg-white px-3 py-2 text-sm text-destructive">
@@ -101,7 +100,7 @@ export function RaffleForm({ action }: RaffleFormProps) {
             RAFFLE_TEXT.form.submit
           )}
         </Button>
-        <p className="text-xs leading-relaxed text-ink-muted">{RAFFLE_TEXT.form.privacy}</p>
+        <p className="max-w-prose text-sm leading-relaxed text-ink-muted text-pretty">{RAFFLE_TEXT.form.privacy}</p>
       </form>
     </div>
   );
@@ -119,7 +118,6 @@ type RaffleFormFieldsProps = {
   phone: string;
   onFullName: (value: string) => void;
   onPhone: (value: string) => void;
-  phoneDigits: number;
 };
 
 /** Campos con su etiqueta visible. Los valores se guardan en estado para que un error no los borre. */
@@ -133,6 +131,7 @@ function RaffleFormFields(props: RaffleFormFieldsProps) {
         id={`${id}-full-name`}
         name="fullName"
         label={RAFFLE_TEXT.form.fullNameLabel}
+        placeholder={RAFFLE_TEXT.form.fullNamePlaceholder}
         autoComplete="name"
         inputRef={props.fullNameRef}
         value={props.fullName}
@@ -153,7 +152,7 @@ function RaffleFormFields(props: RaffleFormFieldsProps) {
         onChange={props.onPhone}
         error={props.phoneProblem ?? fieldErrors?.phone}
         validText={props.phoneValid ? RAFFLE_TEXT.form.phoneValid : undefined}
-        counter={props.phone === "" ? undefined : `${Math.min(props.phoneDigits, 99)}/${PHONE_DIGITS} ${RAFFLE_TEXT.form.phoneCount}`}
+        placeholder={RAFFLE_TEXT.form.phonePlaceholder}
       />
     </>
   );
@@ -171,20 +170,20 @@ type RaffleTextFieldProps = {
   error?: string;
   /** Texto positivo cuando el valor ya es válido (con check, no solo color). */
   validText?: string;
-  counter?: string;
+  placeholder?: string;
   inputMode?: "numeric" | "text";
   autoComplete: string;
 };
 
 /** Etiqueta, ayuda y error ligados al campo con aria-describedby y aria-invalid. */
-function RaffleTextField({ id, name, label, value, onChange, inputRef, type = "text", hint, error, validText, counter, inputMode, autoComplete }: RaffleTextFieldProps) {
+function RaffleTextField({ id, name, label, value, onChange, inputRef, type = "text", hint, error, validText, placeholder, inputMode, autoComplete }: RaffleTextFieldProps) {
   const hintId = `${id}-hint`;
   const statusId = `${id}-status`;
   const describedBy = [hint ? hintId : null, error || validText ? statusId : null].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="text-sm font-semibold text-ink">
+      <Label htmlFor={id} className="text-base font-semibold text-ink">
         {label}
       </Label>
       <Input
@@ -195,6 +194,7 @@ function RaffleTextField({ id, name, label, value, onChange, inputRef, type = "t
         inputMode={inputMode}
         autoComplete={autoComplete}
         required
+        placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
@@ -206,12 +206,12 @@ function RaffleTextField({ id, name, label, value, onChange, inputRef, type = "t
         )}
       />
       {hint ? (
-        <p id={hintId} className="text-xs text-ink-muted">
+        <p id={hintId} className="text-sm leading-snug text-ink-muted">
           {hint}
         </p>
       ) : null}
-      <div className="flex items-start justify-between gap-3">
-        <p id={statusId} aria-live="polite" className="min-h-5 text-sm font-medium">
+      <div>
+        <p id={statusId} aria-live="polite" className="min-h-5 text-sm leading-snug font-medium text-pretty">
           {error ? (
             <span className="flex items-start gap-1.5 text-destructive">
               <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -224,11 +224,6 @@ function RaffleTextField({ id, name, label, value, onChange, inputRef, type = "t
             </span>
           ) : null}
         </p>
-        {counter ? (
-          <span aria-hidden="true" className={cn("shrink-0 text-xs tabular-nums", error ? "text-destructive" : "text-ink-muted")}>
-            {counter}
-          </span>
-        ) : null}
       </div>
     </div>
   );
@@ -239,8 +234,8 @@ function RaffleJoinedMessage() {
   return (
     <div className="flex flex-col gap-6">
       <div role="status" className="flex flex-col gap-1.5">
-        <p className="text-lg leading-tight font-bold text-ink">{RAFFLE_TEXT.form.registeredTitle}</p>
-        <p className="text-base leading-relaxed text-ink">{RAFFLE_TEXT.form.registeredBody}</p>
+        <p className="text-xl leading-tight font-bold tracking-tight text-ink text-balance">{RAFFLE_TEXT.form.registeredTitle}</p>
+        <p className="max-w-prose text-base leading-relaxed text-ink text-pretty">{RAFFLE_TEXT.form.registeredBody}</p>
       </div>
       <RaffleStepsGuide variant="after" rankingHref={RAFFLE_RANKING_HREF} />
       <a

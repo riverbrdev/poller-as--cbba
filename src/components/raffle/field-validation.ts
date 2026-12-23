@@ -25,7 +25,7 @@ function isPartialCountryPrefix(compact: string): boolean {
 }
 
 /**
- * Revisa el celular mientras se escribe. "Faltan dígitos" (tooFew) se informa siempre en `issue`;
+ * Revisa el celular mientras se escribe. "Faltan números" (tooFew) se informa siempre en `issue`;
  * quien lo muestra decide si esperar al blur.
  */
 export function checkPhone(input: string): PhoneCheck {

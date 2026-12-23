@@ -90,7 +90,7 @@ export function RatingForm({ restaurant, hero, action, alreadyRated, showRaffleL
         <div className="mt-6">
           <RatedScores scores={scores} />
         </div>
-        <AfterVoteLinks slug={restaurant.slug} showRaffleLink={showRaffleLink} />
+        <AfterVoteLinks slug={restaurant.slug} showRaffleLink={showRaffleLink} autoReturn />
       </RatingLayout>
     );
   }

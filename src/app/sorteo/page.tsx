@@ -11,6 +11,7 @@ import { RaffleForm } from "@/components/raffle/raffle-form";
 import { RAFFLE_RANKING_HREF } from "@/components/raffle/notice-state";
 import { getRequirementsState } from "@/components/raffle/requirements-state";
 import { RaffleStepsGuide } from "@/components/raffle/raffle-steps-guide";
+import { RaffleProgress } from "@/components/raffle/raffle-progress";
 import { RaffleRequirements } from "@/components/raffle/raffle-requirements";
 import { RAFFLE_TEXT, RAFFLE_ERROR_TEXT, RAFFLE_TIKTOK_URL } from "@/components/raffle/messages";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,8 +34,8 @@ export default function RafflePage() {
     <div className="flex min-h-screen flex-col bg-cream text-ink">
       <SeasonalSiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 md:py-10">
-        <h1 className="mb-6 text-3xl font-black tracking-tight">{RAFFLE_TEXT.prompt.title}</h1>
-        <Suspense fallback={<p role="status" className="text-sm text-ink-muted">Cargando…</p>}>
+        <h1 className="mb-8 text-3xl leading-tight font-black tracking-tight text-balance sm:text-4xl">{RAFFLE_TEXT.prompt.title}</h1>
+        <Suspense fallback={<p role="status" className="text-base text-ink-muted">Cargando…</p>}>
           <RaffleContent />
         </Suspense>
       </main>
@@ -60,7 +61,7 @@ async function RaffleContent() {
   if (!open) {
     return (
       <section className="flex flex-col gap-4">
-        <p role="status" className="rounded-xl bg-brand-soft px-4 py-3 text-sm leading-relaxed font-semibold text-brand-ink">
+        <p role="status" className="rounded-xl bg-brand-soft px-4 py-3 text-base leading-relaxed font-semibold text-brand-ink text-pretty">
           {RAFFLE_ERROR_TEXT.closed}
         </p>
         <TiktokLink />
@@ -73,10 +74,11 @@ async function RaffleContent() {
     const hasComment = status.progress?.hasComment ?? false;
     const { confirmed, missingCount } = getRequirementsState(hasRating, hasComment);
     return (
-      <section className="flex flex-col gap-6">
+      <section className="flex flex-col gap-8">
+        <RaffleProgress joined hasRating={hasRating} hasComment={hasComment} />
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg leading-tight font-bold">
+            <h2 className="text-xl leading-tight font-bold tracking-tight text-balance">
               {confirmed ? RAFFLE_TEXT.status.confirmedTitle : RAFFLE_TEXT.status.pendingTitle}
             </h2>
             <span
@@ -89,7 +91,7 @@ async function RaffleContent() {
             </span>
           </div>
           {confirmed ? null : (
-            <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+            <p className="mt-2 max-w-prose text-base leading-relaxed text-ink-muted text-pretty">
               {missingCount === 1 ? RAFFLE_TEXT.status.missingOne : RAFFLE_TEXT.status.missingTwo}
             </p>
           )}
@@ -102,10 +104,11 @@ async function RaffleContent() {
 
   return (
     <div className="flex flex-col gap-8">
+      <RaffleProgress joined={false} hasRating={false} hasComment={false} />
       <RaffleStepsGuide variant="before" />
       <section aria-labelledby="raffle-rules-title">
-        <h2 id="raffle-rules-title" className="mb-3 text-lg leading-tight font-bold">{RAFFLE_TEXT.rules.title}</h2>
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-muted">
+        <h2 id="raffle-rules-title" className="mb-3 text-xl leading-tight font-bold tracking-tight text-balance">{RAFFLE_TEXT.rules.title}</h2>
+        <ul className="max-w-prose list-disc space-y-2 pl-5 text-base leading-relaxed text-ink-muted text-pretty">
           {RAFFLE_TEXT.rules.items.map((rule) => (
             <li key={rule}>{rule}</li>
           ))}

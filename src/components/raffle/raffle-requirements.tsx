@@ -24,7 +24,7 @@ export function RaffleRequirements({ hasRating, hasComment, rankingHref }: Raffl
 
   return (
     <section aria-labelledby="raffle-requirements-title" className="flex flex-col gap-4">
-      <h2 id="raffle-requirements-title" className="text-base leading-tight font-bold text-ink">
+      <h2 id="raffle-requirements-title" className="text-xl leading-tight font-bold tracking-tight text-ink text-balance">
         {RAFFLE_TEXT.requirements.title}
       </h2>
       <ol className="flex flex-col gap-2">
@@ -40,13 +40,13 @@ export function RaffleRequirements({ hasRating, hasComment, rankingHref }: Raffl
         />
       </ol>
       {confirmed ? (
-        <p role="status" className="rounded-xl bg-brand-soft px-4 py-3 text-sm leading-relaxed font-semibold text-brand-ink">
+        <p role="status" className="rounded-xl bg-brand-soft px-4 py-3 text-base leading-relaxed font-semibold text-brand-ink text-pretty">
           {RAFFLE_TEXT.requirements.allDone}
         </p>
       ) : (
         <div className="flex flex-col gap-3">
           {nextStep === "comment" ? (
-            <p className="text-sm leading-relaxed text-ink-muted">{RAFFLE_TEXT.requirements.commentLead}</p>
+            <p className="max-w-prose text-base leading-relaxed text-ink-muted text-pretty">{RAFFLE_TEXT.requirements.commentLead}</p>
           ) : null}
           <Link
             href={rankingHref}
@@ -85,13 +85,13 @@ export function RaffleRequirementStep({ done, number, current, label, hint }: Ra
           done || current ? "bg-brand-dark text-white" : "border border-ink-muted text-ink-muted"
         )}
       >
-        {number !== undefined && !done ? <span className="text-xs font-bold">{number}</span> : <Icon className="size-4" />}
+        {number !== undefined && !done ? <span className="text-xs font-bold tabular-nums">{number}</span> : <Icon className="size-4" />}
       </span>
       <span className="flex flex-col gap-0.5">
-        <span className={cn("text-sm leading-snug", done || current ? "font-semibold text-ink" : "text-ink-muted")}>
+        <span className={cn("text-base leading-snug", done || current ? "font-semibold text-ink" : "text-ink-muted")}>
           {label}
         </span>
-        {done ? null : <span className="text-xs leading-snug text-ink-muted">{hint}</span>}
+        {done ? null : <span className="text-sm leading-snug text-ink-muted">{hint}</span>}
       </span>
       <span className="sr-only">
         {done ? RAFFLE_TEXT.requirements.done : current ? RAFFLE_TEXT.guide.current : RAFFLE_TEXT.requirements.pending}
