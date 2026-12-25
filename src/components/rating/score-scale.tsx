@@ -1,10 +1,12 @@
 "use client";
 
 import { SCORE_MAX, SCORE_MIN, scoreLabel, type RatingCriterion } from "@/domain/rating/criteria";
+import type { FoodCategory } from "@/domain/restaurant/category";
 import { CriterionIcon } from "./criterion-icon";
 
 type ScoreScaleProps = {
   criterion: RatingCriterion;
+  category: FoodCategory;
   value: number | null;
   onChange: (score: number) => void;
   disabled?: boolean;
@@ -17,7 +19,7 @@ const SCORES = Array.from({ length: SCORE_MAX - SCORE_MIN + 1 }, (_, index) => S
  * los anuncian los lectores de pantalla y el formulario se envía aunque no haya JavaScript.
  * En pantallas angostas va en 2 filas de 5 para respetar zonas táctiles de 44 px.
  */
-export function ScoreScale({ criterion, value, onChange, disabled = false }: ScoreScaleProps) {
+export function ScoreScale({ criterion, category, value, onChange, disabled = false }: ScoreScaleProps) {
   const headingId = `criterion-${criterion.key}`;
 
   return (
@@ -30,7 +32,7 @@ export function ScoreScale({ criterion, value, onChange, disabled = false }: Sco
     >
       <div className="mb-5 flex items-start gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand" aria-hidden="true">
-          <CriterionIcon criterion={criterion.key} />
+          <CriterionIcon criterion={criterion.key} category={category} />
         </span>
         <div id={headingId} className="min-w-0 flex-1">
           <span className="block text-lg font-extrabold leading-tight text-ink">{criterion.title}</span>

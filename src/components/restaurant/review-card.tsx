@@ -3,20 +3,22 @@ import { Suspense } from "react";
 import Image from "next/image";
 import { Star } from "lucide-react";
 import type { Review } from "@/application/rating/list-restaurant-reviews";
-import { RATING_CRITERIA } from "@/domain/rating/criteria";
+import { criteriaFor } from "@/domain/rating/criteria";
+import type { FoodCategory } from "@/domain/restaurant/category";
 import { initialsFrom } from "@/components/account/initials";
-import { REVIEW_TEXT, SHORT_CRITERIA } from "./messages";
+import { REVIEW_TEXT } from "./messages";
 import { RelativeTime } from "./relative-time";
 import { MyReviewBadge } from "./viewer-state";
 
 type ReviewCardProps = {
   review: Review;
+  category: FoodCategory;
   /** Botón "Útil" (solo reseñas con comentario visible). */
   helpfulSlot?: ReactNode;
 };
 
 /** Una reseña: @usuario, fecha, nota del voto, las 4 notas y el comentario. Nunca nombre ni correo. */
-export function ReviewCard({ review, helpfulSlot }: ReviewCardProps) {
+export function ReviewCard({ review, category, helpfulSlot }: ReviewCardProps) {
   const { username, avatarUrl } = review.author;
   const overall = review.overall.toFixed(1);
 
@@ -54,9 +56,9 @@ export function ReviewCard({ review, helpfulSlot }: ReviewCardProps) {
       </Suspense>
 
       <ul className="mt-3 flex flex-wrap gap-1.5">
-        {RATING_CRITERIA.map((criterion) => (
+        {criteriaFor(category).map((criterion) => (
           <li key={criterion.key} className="rounded-md bg-surface-soft px-2 py-0.5 text-xs text-ink-muted">
-            {SHORT_CRITERIA[criterion.key]}: <strong className="font-extrabold text-ink">{review.scores[criterion.key]}/10</strong>
+            {criterion.shortTitle}: <strong className="font-extrabold text-ink">{review.scores[criterion.key]}/10</strong>
           </li>
         ))}
       </ul>

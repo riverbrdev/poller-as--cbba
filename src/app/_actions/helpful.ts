@@ -6,6 +6,8 @@ import { auth } from "@/composition/auth";
 import { rateLimiters, useCases } from "@/composition/container";
 import { reviewsCacheTag } from "@/app/_data/restaurants";
 import { helpfulSchema } from "@/app/_lib/review-schemas";
+import { restaurantHref } from "@/components/navigation/routes";
+import { isFoodCategory } from "@/domain/restaurant/category";
 import type { HelpfulActionResult } from "@/components/restaurant/helpful-button";
 
 /**
@@ -16,9 +18,12 @@ export async function setHelpfulAction(formData: FormData): Promise<HelpfulActio
   const rawSlug = formData.get("slug");
   const slug = typeof rawSlug === "string" ? rawSlug.trim() : "";
 
+  const rawCategory = formData.get("category");
+  const category = isFoodCategory(rawCategory) ? rawCategory : "chicken";
+
   const session = await auth();
   if (!session?.user.id) {
-    redirect(`/login?callbackUrl=${encodeURIComponent(`/polleria/${slug}`)}`);
+    redirect(`/login?callbackUrl=${encodeURIComponent(restaurantHref({ category, slug }))}`);
   }
 
   const parsed = helpfulSchema.safeParse(Object.fromEntries(formData));
@@ -40,7 +45,7 @@ export async function setHelpfulAction(formData: FormData): Promise<HelpfulActio
     return { ok: false, error: result.error };
   }
 
-  // Las marcas no cambian ninguna nota: solo se refrescan las reseñas de esa pollería.
+  // Las marcas no cambian ninguna nota: solo se refrescan las reseñas de ese local.
   updateTag(reviewsCacheTag(result.restaurantId));
   return { ok: true, helpful: result.helpful, helpfulCount: result.helpfulCount };
 }

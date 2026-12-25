@@ -11,6 +11,7 @@ import { RatingHero, type RatingRestaurant } from "@/components/rating/rating-he
 import type { RatingHeroSlots } from "@/components/rating/rating-layout";
 import { auth } from "@/composition/auth";
 import { useCases } from "@/composition/container";
+import { criteriaFor } from "@/domain/rating/criteria";
 
 type RatePageProps = {
   params: Promise<{ slug: string }>;
@@ -26,11 +27,12 @@ export async function generateMetadata({ params }: RatePageProps): Promise<Metad
   const { slug } = await params;
   const restaurant = await getRestaurantBySlug(slug);
   if (!restaurant) {
-    return { title: "Pollería no encontrada · ComiDeli", robots: { index: false, follow: false } };
+    return { title: "Local no encontrado · ComiDeli", robots: { index: false, follow: false } };
   }
 
   const title = `Califica ${restaurant.name} · ComiDeli`;
-  const description = `Califica sabor, porción, atención y local de ${restaurant.name} en Cochabamba.`;
+  const criteria = criteriaFor(restaurant.category).map((criterion) => criterion.shortTitle.toLowerCase());
+  const description = `Califica ${criteria.slice(0, -1).join(", ")} y ${criteria.at(-1)} de ${restaurant.name} en Cochabamba.`;
   return {
     title,
     description,
@@ -68,6 +70,7 @@ async function RestaurantRating({ params }: RatePageProps) {
     zone: record.zone,
     address: record.address,
     photoUrl: record.photoUrl,
+    category: record.category,
   };
   // La foto y el nombre quedan fuera del Suspense de la sesión: se ven mientras se verifica (research R10).
   const hero: RatingHeroSlots = {
@@ -107,8 +110,9 @@ async function RatingGate({
   const mine = await useCases.getMyRating(session.user.id, restaurantId);
   const alreadyRated = mine ? { scores: mine.scores, comment: mine.comment } : null;
 
-  // Solo presentación: quien participa en el sorteo abierto ve "Volver al sorteo" tras calificar.
-  const showRaffleLink = (await loadRaffleProgress()) !== null;
+  // Solo presentación: quien participa en el sorteo abierto ve "Volver al sorteo" tras calificar una pollería
+  // (las otras comidas no cuentan para el sorteo).
+  const showRaffleLink = restaurant.category === "chicken" && (await loadRaffleProgress()) !== null;
 
   return (
     <RatingForm

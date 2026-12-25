@@ -1,5 +1,6 @@
 // Textos visibles del perfil de pollería (detalle y reseñas).
-import type { RatingCriterionKey } from "@/domain/rating/criteria";
+import { CATEGORY_TEXT } from "@/components/navigation/category-messages";
+import type { FoodCategory } from "@/domain/restaurant/category";
 
 export const DETAIL_TEXT = {
   backToRanking: "Volver al ranking",
@@ -18,16 +19,9 @@ export const DETAIL_TEXT = {
   noPhoto: (name: string) => `${name} sin foto`,
   scoreLabel: "Nota general",
   notFoundTitle: "No encontramos esta pollería",
+  localNotFoundTitle: "No encontramos este local",
   notFoundLead: "Puede que ya no esté disponible.",
 } as const;
-
-/** Nombres cortos de los criterios para las mini-notas de cada reseña. */
-export const SHORT_CRITERIA: Record<RatingCriterionKey, string> = {
-  flavor: "Sabor",
-  portion: "Porción",
-  service: "Atención",
-  place: "Local",
-};
 
 export const REVIEW_TEXT = {
   title: "Reseñas de la comunidad",
@@ -42,7 +36,7 @@ export const REVIEW_TEXT = {
   overallLabel: (overall: string) => `Nota de esta calificación: ${overall} de 10`,
   emptyTitle: "Todavía nadie la calificó",
   emptyLead: "Sé la primera persona en contar qué tal estuvo.",
-  emptyAction: "Calificar esta pollería",
+  emptyAction: (category: FoodCategory) => `Calificar esta ${CATEGORY_TEXT[category].one}`,
   emptyFilter: "No hay reseñas con este filtro todavía.",
   seeMine: "Ver tu reseña",
 } as const;
@@ -65,7 +59,7 @@ export function helpfulErrorMessage(code: string): string {
 }
 
 export const SHARE_TEXT = {
-  rate: "Calificar esta pollería",
+  rate: (category: FoodCategory) => `Calificar esta ${CATEGORY_TEXT[category].one}`,
   share: "Compartir",
   title: (name: string) => `${name} en ComiDeli`,
   copied: "Enlace copiado",

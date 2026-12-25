@@ -5,11 +5,13 @@ import Link from "next/link";
 import { Share2, SquarePen } from "lucide-react";
 import { cn } from "@/components/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+import type { FoodCategory } from "@/domain/restaurant/category";
 import { SHARE_TEXT } from "./messages";
 
 type DetailActionsProps = {
   slug: string;
   name: string;
+  category: FoodCategory;
 };
 
 type ShareStatus = "idle" | "copied" | "failed";
@@ -18,7 +20,7 @@ type ShareStatus = "idle" | "copied" | "failed";
  * Acciones principales del perfil: calificar (al alcance del pulgar) y compartir.
  * Compartir usa el menú del sistema si existe; si no, copia el enlace.
  */
-export function DetailActions({ slug, name }: DetailActionsProps) {
+export function DetailActions({ slug, name, category }: DetailActionsProps) {
   const [status, setStatus] = useState<ShareStatus>("idle");
 
   const share = async () => {
@@ -43,9 +45,9 @@ export function DetailActions({ slug, name }: DetailActionsProps) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
-        <Link href={`/calificar/${slug}`} className={cn(buttonVariants({ variant: "brand", size: "touch-lg" }), "min-w-0 flex-1 px-4")}>
+        <Link href={`/calificar/${slug}`} className={cn(buttonVariants({ variant: "brand", size: "touch-lg" }), "h-auto min-w-0 flex-1 whitespace-normal px-4 text-center leading-tight")}>
           <SquarePen aria-hidden="true" />
-          {SHARE_TEXT.rate}
+          {SHARE_TEXT.rate(category)}
         </Link>
         {/* En pantallas angostas solo el ícono, para que "Calificar" quepa entero; el nombre sigue para lectores de pantalla. */}
         <button
