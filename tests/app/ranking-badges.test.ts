@@ -48,6 +48,7 @@ async function badges(ratings: RatingRecord[]) {
           address: r.address,
           photoUrl: r.photoUrl,
           mapsUrl: r.mapsUrl,
+          category: r.category,
           rating: {
             status: score.status,
             voteCount: score.voteCount,

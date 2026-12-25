@@ -2,11 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { MapPin, SquarePen, UtensilsCrossed } from "lucide-react";
 import { cn } from "@/components/lib/utils";
+import { restaurantHref } from "@/components/navigation/routes";
 import { buttonVariants } from "@/components/ui/button";
+import type { FoodCategory } from "@/domain/restaurant/category";
 import { CARD_TEXT } from "./messages";
 import { RankingPositionBadge, RestaurantScore, type CardRating } from "./restaurant-score";
 
-/** Lo que la tarjeta necesita de una pollería. `photoUrl` y `mapsUrl` son opcionales en la BD. */
+/** Lo que la tarjeta necesita de un local. `photoUrl` y `mapsUrl` son opcionales en la BD. */
 export type RestaurantCardData = {
   name: string;
   slug: string;
@@ -14,6 +16,7 @@ export type RestaurantCardData = {
   address: string;
   photoUrl: string | null;
   mapsUrl: string | null;
+  category: FoodCategory;
   rating: CardRating;
 };
 
@@ -27,7 +30,7 @@ type RestaurantCardProps = {
  * Desde sm: el logo grande a la izquierda y a su lado zona, nombre, dirección, la nota y las acciones.
  */
 export function RestaurantCard({ restaurant }: RestaurantCardProps) {
-  const detailHref = `/polleria/${restaurant.slug}`;
+  const detailHref = restaurantHref(restaurant);
   return (
     <article className="group flex h-full gap-3 rounded-2xl border border-line bg-white p-2.5 shadow-card transition-[translate,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:gap-4 sm:p-4">
       {/* La foto también lleva al detalle; fuera del orden de tabulación porque el nombre ya es el enlace accesible. */}

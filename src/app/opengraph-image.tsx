@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { SHARE_IMAGE_ALT } from "@/app/_lib/seo";
 
-export const alt = "ComiDeli: el ranking del pollo de Cochabamba";
+export const alt = SHARE_IMAGE_ALT;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -21,8 +22,8 @@ export default async function OpenGraphImage() {
       {/* 958×250 → 307×80 */}
       <img src={logo} alt="" width={307} height={80} />
       <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-        <div style={{ display: "flex", fontSize: 77, fontWeight: 800, lineHeight: 1.08 }}>El pollo broaster</div>
-        <div style={{ display: "flex", fontSize: 77, fontWeight: 800, lineHeight: 1.08, color: "#bc420b" }}>de Cochabamba.</div>
+        <div style={{ display: "flex", fontSize: 77, fontWeight: 800, lineHeight: 1.08 }}>Dónde comer</div>
+        <div style={{ display: "flex", fontSize: 77, fontWeight: 800, lineHeight: 1.08, color: "#bc420b" }}>en Cochabamba.</div>
         <div style={{ display: "flex", fontSize: 25, color: "#695e55" }}>El ranking que hacemos entre todos.</div>
       </div>
       <div style={{ display: "flex", width: 640, height: 12, borderRadius: 6, backgroundColor: "#e94d0c" }} />
