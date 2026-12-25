@@ -15,6 +15,7 @@ export const RAFFLE_ERROR_TEXT = {
 export type RaffleErrorCode = keyof typeof RAFFLE_ERROR_TEXT;
 
 export const RAFFLE_TEXT = {
+  backToRanking: "Volver al ranking",
   status: {
     pendingTitle: "Casi listo: falta confirmar tu participación",
     confirmedTitle: "¡Participación confirmada!",

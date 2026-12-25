@@ -112,3 +112,20 @@ test("a 360px el botón del sorteo no tapa el acceso a la ruleta", async ({ page
   await roulette.click();
   await expect(page).toHaveURL("/ruleta");
 });
+
+test("a 360px /sorteo tiene arriba el botón para volver al ranking", async ({ page }) => {
+  await signedInUser(page);
+  await page.goto("/sorteo");
+  const back = page.getByRole("main").getByRole("link", { name: "Volver al ranking" });
+
+  await expect(back).toBeInViewport();
+  const box = await back.boundingBox();
+  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+  if (!box || !title) throw new Error("Sin caja");
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.y + box.height).toBeLessThanOrEqual(title.y);
+
+  await back.click();
+  await expect(page).toHaveURL("/ranking");
+});
