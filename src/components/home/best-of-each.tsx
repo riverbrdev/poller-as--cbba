@@ -11,7 +11,7 @@ import { RestaurantCard, type RestaurantCardData } from "./restaurant-card";
 
 export type FoodLeader = { category: FoodCategory; leader: RestaurantCardData | null };
 
-/** El primero de cada comida. "Va primero" solo si ya está en el top; si no, la tarjeta dice que está por entrar. */
+/** El primero de cada comida. Si ninguno tiene nota, la tarjeta invita a calificar. */
 export function BestOfEach({ items }: { items: FoodLeader[] }) {
   return (
     <section id="top" aria-labelledby="best-title" className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
@@ -26,8 +26,8 @@ export function BestOfEach({ items }: { items: FoodLeader[] }) {
                 <CategoryIcon category={category} className="size-5 shrink-0 text-brand" />
                 <span className="min-w-0 leading-tight">
                   {CATEGORY_TEXT[category].name}
-                  {leader?.rating.status === "ranked" ? (
-                    <span className="font-semibold text-ink-muted"> · {FOOD_HOME_TEXT.first}</span>
+                  {leader ? (
+                    <span className="font-semibold text-ink-muted"> · {leader.rating.status === "ranked" ? FOOD_HOME_TEXT.leader : FOOD_HOME_TEXT.first}</span>
                   ) : null}
                 </span>
               </p>

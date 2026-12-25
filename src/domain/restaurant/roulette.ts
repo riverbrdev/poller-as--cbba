@@ -1,8 +1,9 @@
-import { MIN_VOTES_FOR_SCORE } from "@/domain/rating/ranking";
 import type { FoodCategory } from "./category";
 
 /** Ruleta "No sé qué comer" (spec 006, FR-003b a FR-003d y FR-014). */
 
+/** Mínimo de calificaciones para entrar en "Algo seguro". No cambia el mínimo del ranking. */
+export const ROULETTE_SAFE_MIN_RATINGS = 3;
 /** "Algo seguro" elige entre los mejores N. */
 export const ROULETTE_SAFE_POOL_SIZE = 10;
 
@@ -30,7 +31,7 @@ export function rouletteCandidates<T extends RouletteEntry>(
   const filtered = entries.filter((entry) => filter === "any" || entry.category === filter);
   if (mode === "any") return filtered;
   return filtered
-    .filter((entry): entry is RatedEntry<T> => entry.score !== null && entry.ratingCount >= MIN_VOTES_FOR_SCORE)
+    .filter((entry): entry is RatedEntry<T> => entry.score !== null && entry.ratingCount >= ROULETTE_SAFE_MIN_RATINGS)
     .sort((a, b) => b.score - a.score || b.ratingCount - a.ratingCount || a.slug.localeCompare(b.slug))
     .slice(0, ROULETTE_SAFE_POOL_SIZE);
 }

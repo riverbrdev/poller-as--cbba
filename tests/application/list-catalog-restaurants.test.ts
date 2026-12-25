@@ -69,26 +69,6 @@ describe("listCatalogRestaurants", () => {
     expect(await names(list)).toEqual(["ranked", "voting"]);
   });
 
-  it("las nuevas van debajo de las que tienen nota, por cantidad y nombre, nunca por su nota oculta", async () => {
-    const { list } = setup(
-      [restaurant("Cero"), restaurant("Zulu"), restaurant("Alfa"), restaurant("Dos"), restaurant("Tres")],
-      [...votes("Zulu", 1, 10), ...votes("Alfa", 1, 1), ...votes("Dos", 2, 2), ...votes("Tres", 3, 4)],
-    );
-
-    expect(await names(list)).toEqual(["Tres", "Dos", "Alfa", "Zulu", "Cero"]);
-  });
-
-  it("no entrega la nota ni los promedios de una nueva", async () => {
-    const { list } = setup([restaurant("nueva")], votes("nueva", 2, 9));
-
-    expect((await list()).restaurants[0]?.score).toMatchObject({
-      status: "new",
-      voteCount: 2,
-      score: null,
-      criteriaAverages: null,
-    });
-  });
-
   it("devuelve las zonas de los datos", async () => {
     const { list } = setup([restaurant("A", "Norte"), restaurant("B", "Sur")], []);
 

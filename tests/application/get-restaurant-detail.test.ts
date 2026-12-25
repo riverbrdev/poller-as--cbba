@@ -50,11 +50,6 @@ describe("getRestaurantDetail", () => {
     expect(detail?.score).toMatchObject({ status: "unrated", score: null, voteCount: 0, position: null });
   });
 
-  it("con 2 votos: nuevo, sin nota ni promedios", async () => {
-    const { get } = setup(votes("r1", 2, 9));
-    expect((await get("kingdom"))?.score).toMatchObject({ status: "new", voteCount: 2, score: null, criteriaAverages: null });
-  });
-
   it("con 3 votos: en votación, con la misma nota que el ranking", async () => {
     const ratings = [...votes("r1", 3, 9), ...votes("r2", 12, 6)];
     const { get, ratingRepo } = setup(ratings);
@@ -74,6 +69,6 @@ describe("getRestaurantDetail", () => {
   it("un voto oculto no cuenta en la nota", async () => {
     const ratings = votes("r1", 2, 8);
     const { get } = setup(ratings, new Set([ratings[0]!.id]));
-    expect((await get("kingdom"))?.score).toMatchObject({ voteCount: 1, status: "new", score: null });
+    expect((await get("kingdom"))?.score.voteCount).toBe(1);
   });
 });

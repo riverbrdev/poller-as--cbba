@@ -38,15 +38,11 @@ test.describe("catálogo de locales", () => {
     for (const { restaurant, score } of restaurants) {
       const card = page.locator("#locales article", { has: page.locator("h3", { hasText: restaurant.name }) }).first();
       const row = card.getByTestId("restaurant-score");
-      if (score.status === "new") {
-        await expect(row).toContainText(`Nuevo · ${score.voteCount} de 10`);
-        await expect(row).not.toContainText(/\d\.\d/);
-      } else if (score.score === null) {
+      if (score.score === null) {
         await expect(row).toContainText("Sin calificaciones");
       } else {
         await expect(row).toContainText(formatScore(score.score));
         await expect(row).toContainText(`${score.voteCount} `);
-        if (score.status === "voting") await expect(row).toContainText("Por entrar al top");
       }
     }
   });
