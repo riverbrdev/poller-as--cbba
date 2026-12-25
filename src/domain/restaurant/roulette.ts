@@ -38,6 +38,8 @@ export function rouletteCandidates<T extends RouletteEntry>(
 
 /**
  * Elige un candidato. `random` devuelve un número en [0, 1), como Math.random.
+ * Si hay candidatos de varias comidas, primero sortea la comida (todas con igual probabilidad, sin importar
+ * cuántos locales tenga cada una) y después un local de esa comida. Con una sola, sortea entre sus locales.
  * `previousSlug` evita repetir el resultado anterior si hay otro. Sin candidatos, null.
  */
 export function spinRoulette<T extends RouletteEntry>(
@@ -47,6 +49,15 @@ export function spinRoulette<T extends RouletteEntry>(
 ): T | null {
   const others = candidates.filter((entry) => entry.slug !== previousSlug);
   const pool = others.length > 0 ? others : candidates;
-  const index = Math.min(Math.floor(random() * pool.length), pool.length - 1);
-  return pool[index] ?? null;
+  const categories = [...new Set(pool.map((entry) => entry.category))];
+  if (categories.length < 2) return pickOne(pool, random);
+  const category = pickOne(categories, random);
+  return pickOne(
+    pool.filter((entry) => entry.category === category),
+    random,
+  );
+}
+
+function pickOne<T>(items: readonly T[], random: () => number): T | null {
+  return items[Math.min(Math.floor(random() * items.length), items.length - 1)] ?? null;
 }

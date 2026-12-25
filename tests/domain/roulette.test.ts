@@ -80,3 +80,64 @@ describe("spinRoulette", () => {
     expect(spinRoulette([entry("a")], () => 0.7, "a")?.slug).toBe("a");
   });
 });
+
+describe("spinRoulette con varias comidas", () => {
+  const list = (category: RouletteEntry["category"], total: number) =>
+    Array.from({ length: total }, (_, index) => entry(`${category}-${index}`, { category }));
+  const sequence = (...values: number[]) => () => values.shift()!;
+
+  /** Recorre parejas de azar repartidas por igual y cuenta cuántas veces sale cada local. */
+  function distribution(candidates: RouletteEntry[], previous?: string) {
+    const steps = 60;
+    const counts = new Map<string, number>();
+    for (let first = 0; first < steps; first++) {
+      for (let second = 0; second < steps; second++) {
+        const winner = spinRoulette(candidates, sequence((first + 0.5) / steps, (second + 0.5) / steps), previous)!;
+        counts.set(winner.slug, (counts.get(winner.slug) ?? 0) + 1 / steps ** 2);
+      }
+    }
+    return counts;
+  }
+  const share = (counts: Map<string, number>, category: string) =>
+    [...counts].filter(([slug]) => slug.startsWith(category)).reduce((sum, [, value]) => sum + value, 0);
+
+  const all = [...list("chicken", 20), ...list("burger", 6), ...list("pizza", 5)];
+
+  it("cada comida sale un tercio aunque tenga menos locales", () => {
+    const counts = distribution(all);
+
+    for (const category of ["chicken", "burger", "pizza"]) expect(share(counts, category)).toBeCloseTo(1 / 3);
+  });
+
+  it("dentro de una comida todos sus locales tienen la misma probabilidad", () => {
+    const counts = distribution(all);
+
+    expect(counts.size).toBe(all.length);
+    expect(counts.get("chicken-0")).toBeCloseTo(1 / 3 / 20);
+    expect(counts.get("chicken-19")).toBeCloseTo(1 / 3 / 20);
+    expect(counts.get("pizza-4")).toBeCloseTo(1 / 3 / 5);
+  });
+
+  it("una comida sin candidatos no entra: las demás se reparten por igual", () => {
+    const counts = distribution([...list("chicken", 20), ...list("pizza", 2)]);
+
+    expect(share(counts, "chicken")).toBeCloseTo(1 / 2);
+    expect(share(counts, "pizza")).toBeCloseTo(1 / 2);
+  });
+
+  it("también reparte por comida los candidatos de Algo seguro", () => {
+    const rated = [...list("chicken", 8), ...list("burger", 1)];
+    const counts = distribution(rouletteCandidates(rated, "any", "safe"));
+
+    expect(share(counts, "burger")).toBeCloseTo(1 / 2);
+  });
+
+  it("no repite el anterior, ni cuando era el único de su comida", () => {
+    const candidates = [...list("chicken", 3), ...list("burger", 1), ...list("pizza", 2)];
+    const counts = distribution(candidates, "burger-0");
+
+    expect(counts.has("burger-0")).toBe(false);
+    expect(share(counts, "chicken")).toBeCloseTo(1 / 2);
+    expect(share(counts, "pizza")).toBeCloseTo(1 / 2);
+  });
+});
