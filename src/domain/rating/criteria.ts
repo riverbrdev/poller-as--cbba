@@ -1,13 +1,18 @@
 /**
  * Reglas del voto (SPEC §3 y §4): 4 criterios fijos, cada uno del 1 al 10, y comentario opcional.
  * Lo usan el caso de uso (validación), el borde Zod (límites) y el formulario (etiquetas y nota en vivo).
+ * Las claves y la escala son las mismas en todas las comidas; los textos cambian según la categoría (spec 006).
  */
+
+import type { FoodCategory } from "../restaurant/category";
 
 export type RatingCriterionKey = "flavor" | "portion" | "service" | "place";
 
 export type RatingCriterion = {
   key: RatingCriterionKey;
   title: string;
+  /** Para espacios chicos (chips de las reseñas). */
+  shortTitle: string;
   question: string;
   /** Qué significa un 1. */
   lowLabel: string;
@@ -23,10 +28,11 @@ export const SCORE_MIN = 1;
 export const SCORE_MAX = 10;
 export const COMMENT_MAX_LENGTH = 280;
 
-export const RATING_CRITERIA: readonly RatingCriterion[] = [
+const CHICKEN_CRITERIA: readonly RatingCriterion[] = [
   {
     key: "flavor",
     title: "Sabor y crocancia",
+    shortTitle: "Sabor",
     question: "¿Qué tan rico y crocante estaba?",
     lowLabel: "Insípido o aceitoso",
     highLabel: "Crocante y jugoso",
@@ -34,6 +40,7 @@ export const RATING_CRITERIA: readonly RatingCriterion[] = [
   {
     key: "portion",
     title: "Cantidad y porción",
+    shortTitle: "Porción",
     question: "¿La porción valió lo que pagaste?",
     lowLabel: "Muy poco",
     highLabel: "Plato rebalsando",
@@ -41,6 +48,7 @@ export const RATING_CRITERIA: readonly RatingCriterion[] = [
   {
     key: "service",
     title: "Atención y rapidez",
+    shortTitle: "Atención",
     question: "¿Cómo te atendieron y cuánto tardó?",
     lowLabel: "Lento o mal trato",
     highLabel: "Rápido y amable",
@@ -48,11 +56,96 @@ export const RATING_CRITERIA: readonly RatingCriterion[] = [
   {
     key: "place",
     title: "Local",
+    shortTitle: "Local",
     question: "Limpieza, mesas y comodidad",
     lowLabel: "Sucio o incómodo",
     highLabel: "Impecable",
   },
 ];
+
+const BURGER_CRITERIA: readonly RatingCriterion[] = [
+  {
+    key: "flavor",
+    title: "Sabor y jugosidad",
+    shortTitle: "Sabor",
+    question: "¿Qué tan rica y jugosa estaba?",
+    lowLabel: "Insípida o seca",
+    highLabel: "Jugosa y sabrosa",
+  },
+  {
+    key: "portion",
+    title: "Tamaño y porción",
+    shortTitle: "Porción",
+    question: "¿El tamaño valió lo que pagaste?",
+    lowLabel: "Muy poco",
+    highLabel: "Enorme y completa",
+  },
+  {
+    key: "service",
+    title: "Atención y rapidez",
+    shortTitle: "Atención",
+    question: "¿Cómo te atendieron y cuánto tardó?",
+    lowLabel: "Lento o mal trato",
+    highLabel: "Rápido y amable",
+  },
+  {
+    key: "place",
+    title: "Limpieza y lugar",
+    shortTitle: "Limpieza",
+    question: "Limpieza y comodidad del lugar",
+    lowLabel: "Sucio o incómodo",
+    highLabel: "Impecable",
+  },
+];
+
+const PIZZA_CRITERIA: readonly RatingCriterion[] = [
+  {
+    key: "flavor",
+    title: "Sabor y masa",
+    shortTitle: "Sabor",
+    question: "¿Qué tan rica estaba la pizza y su masa?",
+    lowLabel: "Insípida o mal cocida",
+    highLabel: "Sabrosa y en su punto",
+  },
+  {
+    key: "portion",
+    title: "Tamaño e ingredientes",
+    shortTitle: "Tamaño",
+    question: "¿El tamaño y los ingredientes valieron lo que pagaste?",
+    lowLabel: "Muy poco",
+    highLabel: "Grande y bien cargada",
+  },
+  {
+    key: "service",
+    title: "Atención y rapidez",
+    shortTitle: "Atención",
+    question: "¿Cómo te atendieron y cuánto tardó?",
+    lowLabel: "Lento o mal trato",
+    highLabel: "Rápido y amable",
+  },
+  {
+    key: "place",
+    title: "Local",
+    shortTitle: "Local",
+    question: "Limpieza, mesas y comodidad",
+    lowLabel: "Sucio o incómodo",
+    highLabel: "Impecable",
+  },
+];
+
+const CRITERIA_BY_CATEGORY: Record<FoodCategory, readonly RatingCriterion[]> = {
+  chicken: CHICKEN_CRITERIA,
+  burger: BURGER_CRITERIA,
+  pizza: PIZZA_CRITERIA,
+};
+
+/** Los 4 criterios con los textos de esa comida, siempre en el mismo orden. */
+export function criteriaFor(category: FoodCategory): readonly RatingCriterion[] {
+  return CRITERIA_BY_CATEGORY[category];
+}
+
+/** Claves y textos de pollo. Para mostrar textos de un local, usar criteriaFor(category). */
+export const RATING_CRITERIA = CHICKEN_CRITERIA;
 
 export function isValidScore(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= SCORE_MIN && value <= SCORE_MAX;
