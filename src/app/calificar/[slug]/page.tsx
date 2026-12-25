@@ -11,6 +11,7 @@ import { RatingHero, type RatingRestaurant } from "@/components/rating/rating-he
 import type { RatingHeroSlots } from "@/components/rating/rating-layout";
 import { auth } from "@/composition/auth";
 import { useCases } from "@/composition/container";
+import { shouldReturnToRaffle } from "@/domain/raffle/auto-return";
 
 type RatePageProps = {
   params: Promise<{ slug: string }>;
@@ -108,7 +109,7 @@ async function RatingGate({
   const alreadyRated = mine ? { scores: mine.scores, comment: mine.comment } : null;
 
   // Solo presentación: quien participa en el sorteo abierto ve "Volver al sorteo" tras calificar.
-  const showRaffleLink = (await loadRaffleProgress()) !== null;
+  const raffleProgress = await loadRaffleProgress();
 
   return (
     <RatingForm
@@ -116,7 +117,8 @@ async function RatingGate({
       hero={hero}
       action={submitRatingAction}
       alreadyRated={alreadyRated}
-      showRaffleLink={showRaffleLink}
+      showRaffleLink={raffleProgress !== null}
+      returnToRaffle={shouldReturnToRaffle(raffleProgress)}
     />
   );
 }
