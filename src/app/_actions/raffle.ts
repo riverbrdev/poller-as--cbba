@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { auth } from "@/composition/auth";
 import { rateLimiters, useCases } from "@/composition/container";
@@ -40,6 +41,8 @@ export async function joinRaffleAction(_state: RaffleFormState, formData: FormDa
     if (!result.ok && result.error === "username_required") {
       redirect(USERNAME_TO_JOIN);
     }
+    // Ya está inscrita: la página se vuelve a pintar con lo que diga el servidor (puede que ya cumpla los pasos).
+    if (result.ok || result.error === "already_participated") refresh();
     return raffleResultToFormState(result);
   } catch (error) {
     unstable_rethrow(error);

@@ -106,7 +106,7 @@ async function RaffleContent() {
   return (
     <div className="flex flex-col gap-8">
       <RaffleProgress joined={false} hasRating={false} hasComment={false} />
-      <RaffleStepsGuide variant="before" />
+      <RaffleStepsGuide />
       <section aria-labelledby="raffle-rules-title">
         <h2 id="raffle-rules-title" className="mb-3 text-xl leading-tight font-bold tracking-tight text-balance">{RAFFLE_TEXT.rules.title}</h2>
         <ul className="max-w-prose list-disc space-y-2 pl-5 text-base leading-relaxed text-ink-muted text-pretty">
