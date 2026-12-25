@@ -504,6 +504,10 @@ a:focus-visible > :is(.raffle-glow, .raffle-ring) {
     html[data-header-hidden] .site-header:not(:focus-within) {
       translate: 0 -100%;
     }
+    /* Con el botón del sorteo en el header (portada), el header se queda: si se fuera, el botón taparía contenido. */
+    html[data-header-hidden] :has(> .raffle-entry) > .site-header {
+      translate: none;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .site-header {

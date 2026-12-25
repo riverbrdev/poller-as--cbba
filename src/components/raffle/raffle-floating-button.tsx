@@ -8,9 +8,9 @@ import { RAFFLE_TEXT } from "./messages";
  * Botón discreto del sorteo para la portada. Es un enlace de servidor: sin estado, sin temporizadores
  * y sin descarte, porque no tapa nada.
  *
- * Posición: en celular flota abajo a la derecha, justo encima de la barra de pestañas (4.5rem + safe-area,
- * z-40); por eso usa z-30, por debajo de la barra y de los diálogos (z-50). Desde md no hay barra y
- * queda a 1.5rem de la esquina.
+ * Posición: en celular va fijo en el hueco derecho del header (que ahí solo tiene el logo), así no tapa
+ * ningún control; `raffle-entry` hace que ese header no se esconda al bajar (globals.css). Va en z-[41],
+ * sobre el header (z-40) y bajo los diálogos (z-50). Desde md flota a 1.5rem de la esquina de abajo.
  */
 export function RaffleFloatingButton() {
   return (
@@ -18,9 +18,9 @@ export function RaffleFloatingButton() {
       href="/sorteo"
       className={cn(
         buttonVariants({ variant: "brand", size: "touch" }),
-        "fixed isolate right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.75rem)] z-30 h-auto min-h-12 min-w-11 gap-2.5 rounded-full border-2 border-white py-1.5 pr-5 pl-2 shadow-[0_10px_24px_-6px_rgb(0_0_0/0.45)] md:right-6 md:bottom-6",
+        "raffle-entry fixed isolate top-2 right-4 z-[41] h-auto min-h-12 min-w-11 gap-2.5 rounded-full border-2 border-white py-1.5 pr-5 pl-2 shadow-[0_10px_24px_-6px_rgb(0_0_0/0.45)] sm:top-3 md:top-auto md:right-6 md:bottom-6 md:z-30",
         "transition-transform duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.97]",
-        "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300",
+        "motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300",
       )}
     >
       <span aria-hidden="true" className="raffle-glow pointer-events-none absolute inset-0 -z-10 rounded-full text-brand" />
