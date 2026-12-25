@@ -39,14 +39,15 @@ export function RestaurantScore({ rating, className }: { rating: CardRating; cla
           "grid h-10 min-w-10 shrink-0 place-items-center rounded-xl px-1.5 text-lg font-black sm:h-12 sm:min-w-12 sm:text-xl tabular-nums leading-none",
           ranked && "bg-brand text-white shadow-soft",
           !ranked && display && "border border-line-strong bg-surface-soft text-ink",
-          !display && "border border-dashed border-line-strong text-ink-muted",
+          // En celular no entra el cuadro vacío junto al texto completo: el texto ya lo dice.
+          !display && "border border-dashed border-line-strong text-ink-muted max-sm:hidden",
         )}
       >
         {display ? display.text : "–"}
       </span>
       <span aria-hidden="true" className="flex min-w-0 flex-col gap-0.5 leading-tight">
-        <span className="text-sm font-extrabold text-ink max-sm:truncate">{display ? display.label : SCORE_TEXT.noVotes}</span>
-        <span className="text-xs font-semibold text-ink-muted max-sm:truncate">
+        <span className="text-[13px] font-extrabold text-ink sm:text-sm">{display ? display.label : SCORE_TEXT.noVotes}</span>
+        <span className="text-xs font-semibold text-ink-muted">
           {!display ? (
             SCORE_TEXT.beFirst
           ) : (

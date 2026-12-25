@@ -24,7 +24,7 @@ export function BestOfEach({ items }: { items: FoodLeader[] }) {
             <div className="flex items-center justify-between gap-2">
               <p className="flex min-w-0 items-center gap-2 text-base font-extrabold">
                 <CategoryIcon category={category} className="size-5 shrink-0 text-brand" />
-                <span className="truncate">
+                <span className="min-w-0 leading-tight">
                   {CATEGORY_TEXT[category].name}
                   {leader ? (
                     <span className="font-semibold text-ink-muted"> · {leader.rating.status === "ranked" ? FOOD_HOME_TEXT.leader : FOOD_HOME_TEXT.first}</span>
