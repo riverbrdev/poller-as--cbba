@@ -1,6 +1,6 @@
 // Textos visibles de la home (hero, catálogo y metodología).
 import { CATEGORY_TEXT } from "@/components/navigation/category-messages";
-import { MIN_VOTES_FOR_RANKING } from "@/domain/rating/ranking";
+import { MIN_VOTES_FOR_RANKING, MIN_VOTES_FOR_SCORE } from "@/domain/rating/ranking";
 import type { RatingCriterion } from "@/domain/rating/criteria";
 import type { FoodCategory } from "@/domain/restaurant/category";
 
@@ -27,6 +27,9 @@ export const TOP_TEXT = {
   seeAll: "Ver el ranking completo",
 } as const;
 
+/** La regla de la nota y del top, dicha igual en toda la web. */
+export const SCORE_RULE = `Con ${MIN_VOTES_FOR_SCORE} calificaciones aparece la nota y con ${MIN_VOTES_FOR_RANKING} entra al top.`;
+
 /** Textos del ranking de una comida. */
 export function catalogText(category: FoodCategory) {
   const { food, one, many } = CATEGORY_TEXT[category];
@@ -34,7 +37,7 @@ export function catalogText(category: FoodCategory) {
     eyebrow: "Catálogo",
     title: `Ranking de ${food} en Cochabamba`,
     shortTitle: `Ranking de ${food}`,
-    lead: `Busca por nombre, zona o dirección. Cada ${one} entra al ranking cuando junta ${MIN_VOTES_FOR_RANKING} calificaciones.`,
+    lead: `Busca por nombre, zona o dirección. ${SCORE_RULE}`,
     count: (count: number) => `${count} ${count === 1 ? "local" : "locales"}`,
     searchLabel: `Buscar ${one}, zona o dirección`,
     searchPlaceholder: `Busca tu ${one} o zona…`,
@@ -46,7 +49,7 @@ export function catalogText(category: FoodCategory) {
     empty: `Aún no hay ${many} en el catálogo. Vuelve pronto.`,
     noResults: `No encontramos ${many} con esos filtros. Prueba con otro nombre o zona.`,
     clearFilters: "Limpiar filtros",
-    noneRanked: `Todavía ninguna ${one} junta ${MIN_VOTES_FOR_RANKING} calificaciones: están por entrar al ranking.`,
+    noneRanked: SCORE_RULE,
   };
 }
 
@@ -58,13 +61,12 @@ export const FOOD_HOME_TEXT = {
   rouletteTitle: "No sé qué comer",
   rouletteAction: "Gira la ruleta",
   bestTitle: "El mejor de cada comida",
-  bestLead: `Según las calificaciones de la gente. Con ${MIN_VOTES_FOR_RANKING}, un local entra al ranking.`,
-  leader: "El mejor",
+  bestLead: `Según las calificaciones de la gente. ${SCORE_RULE}`,
   first: "Va primero",
   seeRanking: "Ver ranking",
   seeRankingLabel: (category: FoodCategory) => `Ver el ranking de ${CATEGORY_TEXT[category].food}`,
   emptyTitle: (category: FoodCategory) => `Ninguna ${CATEGORY_TEXT[category].one} tiene nota todavía`,
-  emptyLead: "Si ya comiste en una, tu calificación la pone primera.",
+  emptyLead: `La nota aparece con ${MIN_VOTES_FOR_SCORE} calificaciones. Si ya comiste en una, califícala.`,
   emptyAction: (category: FoodCategory) => `Calificar una ${CATEGORY_TEXT[category].one}`,
 } as const;
 
@@ -108,10 +110,12 @@ export const CARD_TEXT = {
 
 export const SCORE_TEXT = {
   votes: (count: number) => (count === 1 ? "1 calificación" : `${count} calificaciones`),
-  voting: (votes: number, minimum: number) => `${votes} de ${minimum} calificaciones`,
   /** Versiones cortas para la fila compacta del celular. */
   votesShort: (count: number) => `${count} calif.`,
   votingShort: (votes: number, minimum: number) => `${votes} de ${minimum}`,
+  toTop: "Por entrar al top",
+  fresh: (votes: number, minimum: number) => `Nuevo · ${votes} de ${minimum}`,
+  freshUnit: "calificaciones",
   noVotes: "Sin calificaciones",
   beFirst: "Califícala primero",
   position: (position: number) => `#${position}`,
@@ -119,7 +123,8 @@ export const SCORE_TEXT = {
   ranked: (score: string, label: string, votes: number, position: number) =>
     `Puesto ${position} del ranking. Nota ${score} de 10, ${label}, ${votes} calificaciones.`,
   votingLabel: (score: string, label: string, votes: number, minimum: number) =>
-    `Todavía fuera del ranking. Nota ${score} de 10, ${label}, ${votes} de ${minimum} calificaciones.`,
+    `Por entrar al top. Nota ${score} de 10, ${label}, ${votes} de ${minimum} calificaciones.`,
+  freshLabel: (votes: number, minimum: number) => `Nuevo, todavía sin nota. ${votes} de ${minimum} calificaciones.`,
   unratedLabel: "Sin calificaciones todavía.",
 } as const;
 
@@ -129,11 +134,11 @@ export const METHODOLOGY_TEXT = {
   lead: "Cada persona califica una vez por pollería. La nota de su calificación es el promedio de los cuatro criterios.",
   scaleLow: (label: string) => `1 · ${label}`,
   scaleHigh: (label: string) => `10 · ${label}`,
-  stepsTitle: "Cómo entra una pollería al ranking",
+  stepsTitle: "Cómo entra una pollería al top",
   steps: [
     { title: "Elige", description: "Busca la pollería donde comiste." },
     { title: "Califica", description: "Pon una nota del 1 al 10 a cada criterio." },
-    { title: "Rankea", description: "Con 10 calificaciones, la pollería entra al ranking." },
+    { title: "Rankea", description: SCORE_RULE },
   ],
   suggestTitle: "¿Falta tu pollería favorita?",
   suggestLead: "Pronto podrás sugerirla para que se sume al catálogo después de una revisión.",
@@ -143,11 +148,11 @@ export const METHODOLOGY_TEXT = {
 /** Metodología cuando hay varias comidas: las mismas cuatro notas, dichas en general. */
 export const METHODOLOGY_ALL_FOOD = {
   lead: "Cada persona califica una vez por local. La nota de su calificación es el promedio de los cuatro criterios. Las preguntas cambian un poco según la comida.",
-  stepsTitle: "Cómo entra un local al ranking",
+  stepsTitle: "Cómo entra un local al top",
   steps: [
     { title: "Elige", description: "Busca el local donde comiste." },
     { title: "Califica", description: "Pon una nota del 1 al 10 a cada criterio." },
-    { title: "Rankea", description: `Con ${MIN_VOTES_FOR_RANKING} calificaciones, el local entra al ranking.` },
+    { title: "Rankea", description: SCORE_RULE },
   ],
   suggestTitle: "¿Falta tu local favorito?",
   criteria: [

@@ -9,7 +9,7 @@ import { CategoryIcon } from "@/components/navigation/category-icon";
 import { CATEGORY_TEXT } from "@/components/navigation/category-messages";
 import { rankingHref, restaurantHref } from "@/components/navigation/routes";
 import { buttonVariants } from "@/components/ui/button";
-import type { ScoreDisplay } from "@/domain/rating/ranking";
+import type { RankingStatus, ScoreDisplay } from "@/domain/rating/ranking";
 import { FOOD_CATEGORIES, type FoodCategory } from "@/domain/restaurant/category";
 import { rouletteCandidates, spinRoulette, type RouletteEntry, type RouletteMode } from "@/domain/restaurant/roulette";
 import { ROULETTE_TEXT } from "./messages";
@@ -19,6 +19,7 @@ export type RouletteItem = RouletteEntry & {
   name: string;
   zone: string;
   photoUrl: string | null;
+  status: RankingStatus;
   display: ScoreDisplay | null;
 };
 
@@ -209,8 +210,11 @@ function Result({ spin: { winner, only } }: { spin: Spin }) {
           <p className="text-sm font-bold text-ink">
             {winner.display
               ? ROULETTE_TEXT.score(winner.display.text, winner.display.label, winner.ratingCount)
-              : ROULETTE_TEXT.unrated}
+              : winner.status === "new"
+                ? ROULETTE_TEXT.fresh(winner.ratingCount)
+                : ROULETTE_TEXT.unrated}
           </p>
+          {winner.status === "voting" ? <p className="text-sm font-semibold text-ink-muted">{ROULETTE_TEXT.toTop}</p> : null}
         </div>
       </div>
       {only ? <p className="mt-2 text-sm font-semibold text-ink-muted">{ROULETTE_TEXT.only}</p> : null}

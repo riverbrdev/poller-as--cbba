@@ -9,8 +9,8 @@ export type CatalogEntry = { restaurant: RestaurantRecord; score: RestaurantScor
 
 export type CatalogRestaurants = {
   /**
-   * Orden "Top": primero las del ranking por puesto, luego las en votación por nota
-   * y al final las sin votos de la A a la Z. Sin ningún voto, queda alfabético.
+   * Orden "Top": primero las del ranking por puesto, luego las en votación por nota, después las nuevas
+   * por cantidad de votos y nombre (nunca por su nota oculta) y al final las sin votos de la A a la Z.
    */
   restaurants: CatalogEntry[];
   zones: ZoneSummary[];
@@ -29,16 +29,22 @@ export function createListCatalogRestaurants(deps: { restaurants: RestaurantRepo
       deps.ratings.statsForActiveRestaurants(),
     ]);
     // El ranking ya viene ordenado: ranked por puesto y luego voting por nota. Su índice es el orden "Top".
-    const ranking = rankCategory(category, restaurants, stats).filter((score) => score.status !== "unrated");
-    const scores = new Map(ranking.map((score, index) => [score.restaurantId, { score, index }]));
+    // Las nuevas no toman índice: ese orden delataría la nota que no se muestra.
+    const ranking = rankCategory(category, restaurants, stats);
+    const scores = new Map(ranking.map((score) => [score.restaurantId, score]));
+    const ordered = ranking.filter((score) => score.status === "ranked" || score.status === "voting");
+    const places = new Map(ordered.map((score, index) => [score.restaurantId, index]));
 
     const entries = restaurants.map((restaurant) => ({
       restaurant,
-      score: scores.get(restaurant.id)?.score ?? unratedScore(restaurant.id),
+      score: scores.get(restaurant.id) ?? unratedScore(restaurant.id),
     }));
-    const topIndex = (entry: CatalogEntry) => scores.get(entry.restaurant.id)?.index ?? Number.MAX_SAFE_INTEGER;
+    const topIndex = (entry: CatalogEntry) => places.get(entry.restaurant.id) ?? Number.MAX_SAFE_INTEGER;
     entries.sort(
-      (a, b) => topIndex(a) - topIndex(b) || a.restaurant.name.localeCompare(b.restaurant.name, "es"),
+      (a, b) =>
+        topIndex(a) - topIndex(b) ||
+        b.score.voteCount - a.score.voteCount ||
+        a.restaurant.name.localeCompare(b.restaurant.name, "es"),
     );
 
     return { restaurants: entries, zones };

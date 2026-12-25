@@ -34,7 +34,7 @@ export type CatalogRatingDto = {
   voteCount: number;
   /** Solo para `ranked`. */
   position: number | null;
-  /** Nota lista para mostrar; null si no tiene votos. */
+  /** Nota lista para mostrar; null si no tiene votos o es nuevo. */
   display: ScoreDisplay | null;
 };
 
@@ -92,7 +92,8 @@ export type RouletteRestaurantDto = RouletteEntry & {
   name: string;
   zone: string;
   photoUrl: string | null;
-  /** Nota lista para mostrar; null si no tiene votos. */
+  status: RankingStatus;
+  /** Nota lista para mostrar; null si no tiene votos o es nuevo. */
   display: ScoreDisplay | null;
 };
 
@@ -108,6 +109,7 @@ export async function getRouletteRestaurants(): Promise<RouletteRestaurantDto[]>
     category: restaurant.category,
     zone: restaurant.zone,
     photoUrl: restaurant.photoUrl,
+    status: score.status,
     score: score.score ? scoreToNumber(score.score) : null,
     ratingCount: score.voteCount,
     display: score.score ? scoreDisplay(score.score) : null,
@@ -130,7 +132,7 @@ export type RestaurantDetailDto = {
   voteCount: number;
   status: RankingStatus;
   position: number | null;
-  /** Nota lista para mostrar (de scoreDisplay); null si no tiene votos. */
+  /** Nota lista para mostrar (de scoreDisplay); null si no tiene votos o es nuevo. */
   display: ScoreDisplay | null;
   criteriaAverages: Record<RatingCriterionKey, number> | null;
 };

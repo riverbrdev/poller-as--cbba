@@ -16,6 +16,8 @@ import { RATING_CRITERIA, scoreLabel, type RatingCriterionKey, type ScoreLabel }
 
 /** m: mínimo de votos para entrar al ranking y peso del promedio de las pollerías. */
 export const MIN_VOTES_FOR_RANKING = 10;
+/** Mínimo de votos para mostrar la nota en público. Con menos, el local es "nuevo". */
+export const MIN_VOTES_FOR_SCORE = 3;
 
 // Constantes BigInt sin literales `ZERO` (el tsconfig apunta a una versión anterior a ES2020).
 const ZERO = BigInt(0);
@@ -39,12 +41,12 @@ export type RestaurantRatingStats = {
 /** Fracción exacta: denominador siempre positivo y simplificada. */
 export type ScoreFraction = { numerator: bigint; denominator: bigint };
 
-export type RankingStatus = "ranked" | "voting" | "unrated";
+export type RankingStatus = "ranked" | "voting" | "new" | "unrated";
 
 export type RestaurantScore = {
   restaurantId: string;
   voteCount: number;
-  /** null si la pollería no tiene votos. */
+  /** null si la pollería no tiene votos o, ya publicada, si todavía es nueva. */
   score: ScoreFraction | null;
   /** Promedio simple de cada criterio; null si no tiene votos. */
   criteriaAverages: Record<RatingCriterionKey, number> | null;
@@ -125,6 +127,15 @@ function criteriaAveragesOf(stats: RestaurantRatingStats): Record<RatingCriterio
 /** Una pollería sin votos no aparece en las estadísticas: no tiene nota ni posición. */
 export function unratedScore(restaurantId: string): RestaurantScore {
   return { restaurantId, voteCount: 0, score: null, criteriaAverages: null, status: "unrated", position: null };
+}
+
+/**
+ * Lo que se puede mostrar en público: con menos de MIN_VOTES_FOR_SCORE votos el local queda como "new",
+ * sin nota ni promedios por criterio. No cambia el cálculo: la nota oculta sigue contando en C.
+ */
+export function publicScore(item: RestaurantScore): RestaurantScore {
+  if (item.status !== "voting" || item.voteCount >= MIN_VOTES_FOR_SCORE) return item;
+  return { ...item, status: "new", score: null, criteriaAverages: null };
 }
 
 /** Compara dos scores exactos por multiplicación cruzada (sin coma flotante). */

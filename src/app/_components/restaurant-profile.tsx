@@ -114,6 +114,9 @@ function positionBadge(detail: RestaurantDetailDto): string {
   if (detail.status === "ranked" && detail.position !== null) {
     return DETAIL_TEXT.position(detail.position);
   }
+  if (detail.status === "new") {
+    return DETAIL_TEXT.fresh(detail.voteCount, MIN_VOTES_FOR_RANKING);
+  }
   if (detail.status === "voting") {
     return DETAIL_TEXT.voting(detail.voteCount, MIN_VOTES_FOR_RANKING);
   }
@@ -173,6 +176,7 @@ async function RestaurantDetail({ params, searchParams, section }: RestaurantPro
             label={display?.label ?? null}
             voteCountText={DETAIL_TEXT.votes(detail.voteCount)}
             criteria={criteria}
+            noScoreHelp={detail.status === "new" ? DETAIL_TEXT.freshScoreHelp(detail.voteCount) : DETAIL_TEXT.noScoreHelp}
           />
           <DetailActions slug={restaurant.slug} name={restaurant.name} category={category} />
         </div>

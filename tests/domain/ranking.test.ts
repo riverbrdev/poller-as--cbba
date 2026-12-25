@@ -3,6 +3,8 @@ import {
   MIN_VOTES_FOR_RANKING,
   compareScores,
   formatScore,
+  MIN_VOTES_FOR_SCORE,
+  publicScore,
   rankRestaurants,
   scoreDisplay,
   scoreToNumber,
@@ -189,5 +191,39 @@ describe("compareScores y formatScore", () => {
   it("13. scoreDisplay: la palabra sale del número mostrado", () => {
     expect(scoreDisplay(frac(846, 100))).toEqual({ text: "8.5", value: 8.5, label: "Excelente" });
     expect(scoreDisplay(frac(844, 100))).toEqual({ text: "8.4", value: 8.4, label: "Muy bueno" });
+  });
+});
+
+describe("publicScore: la nota se muestra desde 3 calificaciones", () => {
+  const published = (votes: number) => publicScore(rankRestaurants([uniform("a", votes, 8)])[0]!);
+
+  it("el mínimo es 3", () => {
+    expect(MIN_VOTES_FOR_SCORE).toBe(3);
+  });
+
+  it.each([1, 2])("con %i no salen la nota, los promedios ni el puesto", (votes) => {
+    expect(published(votes)).toEqual({
+      restaurantId: "a",
+      voteCount: votes,
+      status: "new",
+      score: null,
+      criteriaAverages: null,
+      position: null,
+    });
+  });
+
+  it.each([
+    [3, "voting"],
+    [MIN_VOTES_FOR_RANKING - 1, "voting"],
+    [MIN_VOTES_FOR_RANKING, "ranked"],
+  ])("con %i la nota se ve (%s) y es la misma del cálculo", (votes, status) => {
+    const [calculated] = rankRestaurants([uniform("a", votes, 8)]);
+    expect(published(votes)).toEqual(calculated);
+    expect(calculated).toMatchObject({ status });
+    expect(calculated?.score).not.toBeNull();
+  });
+
+  it("sin calificaciones sigue como sin calificaciones", () => {
+    expect(published(0)).toMatchObject({ status: "unrated", score: null });
   });
 });

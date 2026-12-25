@@ -1,16 +1,24 @@
 // Textos visibles del perfil de pollería (detalle y reseñas).
+import { SCORE_TEXT } from "@/components/home/messages";
 import { CATEGORY_TEXT } from "@/components/navigation/category-messages";
+import { MIN_VOTES_FOR_SCORE } from "@/domain/rating/ranking";
 import type { FoodCategory } from "@/domain/restaurant/category";
 
 export const DETAIL_TEXT = {
   backToRanking: "Volver al ranking",
   position: (position: number) => `#${position} en Cochabamba`,
-  voting: (votes: number, minimum: number) => `Por entrar al ranking · ${votes} de ${minimum} calificaciones`,
+  voting: (votes: number, minimum: number) => `${SCORE_TEXT.toTop} · ${SCORE_TEXT.votingShort(votes, minimum)}`,
+  fresh: SCORE_TEXT.fresh,
   unrated: "Sin calificaciones todavía",
   votes: (count: number) => (count === 1 ? "1 calificación" : `${count} calificaciones`),
   outOf: "/ 10",
   noScore: "Todavía no tiene nota",
-  noScoreHelp: "Su nota aparece con la primera calificación.",
+  noScoreHelp: `Su nota aparece con ${MIN_VOTES_FOR_SCORE} calificaciones.`,
+  freshScoreHelp: (votes: number) => {
+    const missing = MIN_VOTES_FOR_SCORE - votes;
+    return `Su nota aparece con ${MIN_VOTES_FOR_SCORE} calificaciones: ${missing === 1 ? "falta 1" : `faltan ${missing}`}.`;
+  },
+  noCriterionScore: "Todavía sin nota",
   bayesHelp: "La nota general pondera la cantidad de calificaciones para que el ranking sea justo.",
   criteriaTitle: "Así la calificaron",
   map: "Ver en el mapa",

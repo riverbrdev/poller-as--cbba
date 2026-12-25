@@ -58,7 +58,7 @@ test.describe("perfil de pollería: llegar y ver sus datos (US1)", () => {
     for (const title of ["Sabor y crocancia", "Cantidad y porción", "Atención y rapidez", "Local"]) {
       await expect(page.getByRole("meter", { name: title })).toBeAttached();
     }
-    await expect(page.getByText(/en Cochabamba|Por entrar al ranking|Sin calificaciones todavía/).first()).toBeVisible();
+    await expect(page.getByText(/en Cochabamba|Por entrar al top|Nuevo · \d+ de 10|Sin calificaciones todavía/).first()).toBeVisible();
   });
 
   test("una pollería inexistente muestra no encontrada", async ({ page }) => {

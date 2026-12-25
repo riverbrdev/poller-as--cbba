@@ -13,6 +13,9 @@ export type CardRating = {
 
 function accessibleLabel(rating: CardRating): string {
   const { display, status, voteCount, position } = rating;
+  if (status === "new") {
+    return SCORE_TEXT.freshLabel(voteCount, MIN_VOTES_FOR_RANKING);
+  }
   if (!display) {
     return SCORE_TEXT.unratedLabel;
   }
@@ -24,14 +27,16 @@ function accessibleLabel(rating: CardRating): string {
 
 /**
  * Nota y votos juntos: un 9.5 con 2 votos no pesa lo mismo que un 8.7 con 40.
- * Naranja si ya está en el ranking, neutro si está en votación, sin número si no tiene votos.
+ * Naranja si ya está en el top, neutro si está por entrar, sin número si es nuevo o no tiene votos.
  */
 export function RestaurantScore({ rating, className }: { rating: CardRating; className?: string }) {
   const { display, status, voteCount } = rating;
   const ranked = status === "ranked";
+  const fresh = status === "new";
+  const title = fresh ? SCORE_TEXT.fresh(voteCount, MIN_VOTES_FOR_RANKING) : (display?.label ?? SCORE_TEXT.noVotes);
 
   return (
-    <div className={cn("flex min-w-0 items-center gap-2 sm:gap-2.5", className)} data-testid="restaurant-score">
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-2.5", className)} data-testid="restaurant-score">
       <p className="sr-only">{accessibleLabel(rating)}</p>
       <span
         aria-hidden="true"
@@ -46,9 +51,11 @@ export function RestaurantScore({ rating, className }: { rating: CardRating; cla
         {display ? display.text : "–"}
       </span>
       <span aria-hidden="true" className="flex min-w-0 flex-col gap-0.5 leading-tight">
-        <span className="text-[13px] font-extrabold text-ink sm:text-sm">{display ? display.label : SCORE_TEXT.noVotes}</span>
+        <span className="text-[13px] font-extrabold text-ink sm:text-sm">{title}</span>
         <span className="text-xs font-semibold text-ink-muted">
-          {!display ? (
+          {fresh ? (
+            SCORE_TEXT.freshUnit
+          ) : !display ? (
             SCORE_TEXT.beFirst
           ) : (
             <>
@@ -57,12 +64,18 @@ export function RestaurantScore({ rating, className }: { rating: CardRating; cla
                 {ranked ? SCORE_TEXT.votesShort(voteCount) : SCORE_TEXT.votingShort(voteCount, MIN_VOTES_FOR_RANKING)}
               </span>
               <span className="hidden sm:inline">
-                {ranked ? SCORE_TEXT.votes(voteCount) : SCORE_TEXT.voting(voteCount, MIN_VOTES_FOR_RANKING)}
+                {ranked ? SCORE_TEXT.votes(voteCount) : SCORE_TEXT.votingShort(voteCount, MIN_VOTES_FOR_RANKING)}
               </span>
             </>
           )}
         </span>
       </span>
+      {/* En su propia línea: junto a la nota no entra a 360px. */}
+      {status === "voting" ? (
+        <span aria-hidden="true" className="basis-full text-xs font-bold leading-tight text-brand-ink">
+          {SCORE_TEXT.toTop}
+        </span>
+      ) : null}
     </div>
   );
 }
