@@ -100,15 +100,31 @@ function opensKeyboard(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && target.isContentEditable;
 }
 
+/**
+ * Espera antes de volver a mostrar la barra. Al tocar un botón, el campo pierde el foco antes del clic:
+ * si la barra reapareciera al instante, taparía el botón y se quedaría con el toque.
+ */
+const SHOW_DELAY_MS = 200;
+
 /** true mientras hay un campo de texto con el foco: en celular eso abre el teclado y la barra estorbaría. */
 function useIsTyping(): boolean {
   const [isTyping, setIsTyping] = useState(false);
   useEffect(() => {
-    const onFocusIn = (event: FocusEvent) => setIsTyping(opensKeyboard(event.target));
-    const onFocusOut = () => setIsTyping(false);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onFocusIn = (event: FocusEvent) => {
+      // Enfocar un botón (el de enviar, por ejemplo) no adelanta ni cancela la espera.
+      if (!opensKeyboard(event.target)) return;
+      clearTimeout(timer);
+      setIsTyping(true);
+    };
+    const onFocusOut = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setIsTyping(false), SHOW_DELAY_MS);
+    };
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
     return () => {
+      clearTimeout(timer);
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
     };

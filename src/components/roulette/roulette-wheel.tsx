@@ -36,49 +36,52 @@ export function RouletteWheel({ segments, rotation, spinning, label }: RouletteW
 
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[min(18.5rem,100%)] lg:max-w-[30rem]" role="img" aria-label={label}>
-      <div
-        className="size-full rounded-full shadow-card-hover ease-[cubic-bezier(0.12,0.8,0.16,1)] motion-reduce:transition-none"
-        style={{
-          transform: `rotate(${rotation}deg)`,
-          transitionProperty: spinning ? "transform" : "none",
-          transitionDuration: `${SPIN_MS}ms`,
-        }}
-      >
-        <svg viewBox="-100 -100 200 200" className="size-full" aria-hidden="true">
-          <circle r="100" className="fill-ink" />
-          {segments.length < 2 ? (
-            <circle r={RADIUS} className={segments.length === 1 ? "fill-brand-dark" : "fill-brand-soft"} />
-          ) : (
-            segments.map((segment, index) => (
-              <path
+      {/* El recorte evita que las esquinas del cuadrado que gira ensanchen la página. El puntero queda fuera. */}
+      <div className="size-full overflow-hidden rounded-full shadow-card-hover">
+        <div
+          className="size-full ease-[cubic-bezier(0.12,0.8,0.16,1)] motion-reduce:transition-none"
+          style={{
+            transform: `rotate(${rotation}deg)`,
+            transitionProperty: spinning ? "transform" : "none",
+            transitionDuration: `${SPIN_MS}ms`,
+          }}
+        >
+          <svg viewBox="-100 -100 200 200" className="size-full" aria-hidden="true">
+            <circle r="100" className="fill-ink" />
+            {segments.length < 2 ? (
+              <circle r={RADIUS} className={segments.length === 1 ? "fill-brand-dark" : "fill-brand-soft"} />
+            ) : (
+              segments.map((segment, index) => (
+                <path
+                  key={segment.slug}
+                  d={`M0 0 L${point(index * step)} A${RADIUS} ${RADIUS} 0 0 1 ${point((index + 1) * step)} Z`}
+                  className={cn(tone(index, segments.length).slice, "stroke-white [stroke-width:0.8]")}
+                />
+              ))
+            )}
+            {segments.map((segment, index) => (
+              <text
                 key={segment.slug}
-                d={`M0 0 L${point(index * step)} A${RADIUS} ${RADIUS} 0 0 1 ${point((index + 1) * step)} Z`}
-                className={cn(tone(index, segments.length).slice, "stroke-white [stroke-width:0.8]")}
-              />
-            ))
-          )}
-          {segments.map((segment, index) => (
-            <text
-              key={segment.slug}
-              x={segments.length === 1 ? 0 : RADIUS - 13}
-              y={segments.length === 1 ? -55 : 0}
-              transform={segments.length === 1 ? undefined : `rotate(${(index + 0.5) * step - 90})`}
-              textAnchor={segments.length === 1 ? "middle" : "end"}
-              dominantBaseline="central"
-              className={cn(
-                "text-[7.5px] font-extrabold",
-                segments.length === 1 ? "fill-white" : tone(index, segments.length).label,
-              )}
-            >
-              {shorten(segment.name)}
-            </text>
-          ))}
-          {/* Foquitos del aro. */}
-          {Array.from({ length: 24 }, (_, index) => {
-            const [x, y] = point(index * 15, 96).split(" ");
-            return <circle key={index} cx={x} cy={y} r="1.6" className={index % 2 === 0 ? "fill-white" : "fill-brand"} />;
-          })}
-        </svg>
+                x={segments.length === 1 ? 0 : RADIUS - 13}
+                y={segments.length === 1 ? -55 : 0}
+                transform={segments.length === 1 ? undefined : `rotate(${(index + 0.5) * step - 90})`}
+                textAnchor={segments.length === 1 ? "middle" : "end"}
+                dominantBaseline="central"
+                className={cn(
+                  "text-[7.5px] font-extrabold",
+                  segments.length === 1 ? "fill-white" : tone(index, segments.length).label,
+                )}
+              >
+                {shorten(segment.name)}
+              </text>
+            ))}
+            {/* Foquitos del aro. */}
+            {Array.from({ length: 24 }, (_, index) => {
+              const [x, y] = point(index * 15, 96).split(" ");
+              return <circle key={index} cx={x} cy={y} r="1.6" className={index % 2 === 0 ? "fill-white" : "fill-brand"} />;
+            })}
+          </svg>
+        </div>
       </div>
       <span aria-hidden="true" className="absolute left-1/2 top-1/2 grid size-[18%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-ink bg-white text-brand-ink shadow-card">
         <Dices className="size-1/2" />
