@@ -3,7 +3,7 @@ import { HOME_METADATA } from "@/app/_lib/seo";
 import { AppTabBar } from "@/app/_components/app-tab-bar";
 import { SeasonalSiteHeader } from "@/app/_components/seasonal-site-header";
 import { HeaderAccount } from "@/app/_components/header-account";
-import { getCatalogRestaurants } from "@/app/_data/restaurants";
+import { getAvailableCategories, getCatalogRestaurants } from "@/app/_data/restaurants";
 import { isChristmasSeasonNow } from "@/app/_data/christmas-season";
 import { CHRISTMAS_PANETTONES } from "@/app/_data/panettones";
 import { getPanettoneSummary } from "@/app/_data/panettone-votes";
@@ -12,6 +12,7 @@ import { HERO_LOGO_COUNT, HomeHero, type HeroLogo } from "@/components/home/home
 import { ParticipateLink } from "@/components/home/site-header";
 import { SiteFooter } from "@/components/home/site-footer";
 import { MethodologySection } from "@/components/home/methodology-section";
+import { BestOfEach } from "@/components/home/best-of-each";
 import { TopRestaurants } from "@/components/home/top-restaurants";
 import { RafflePrompt } from "@/app/_components/raffle-prompt";
 import { ChristmasSpecial } from "@/components/home/christmas-special";
@@ -33,7 +34,13 @@ async function SeasonalChristmasSpecial() {
 }
 
 export default async function Home() {
-  const { restaurants, zones } = await getCatalogRestaurants();
+  const categories = await getAvailableCategories();
+  const catalogs = await Promise.all(
+    categories.map(async (category) => ({ category, ...(await getCatalogRestaurants(category)) })),
+  );
+  const restaurants = catalogs.flatMap((catalog) => catalog.restaurants);
+  const zones = new Set(restaurants.map((restaurant) => restaurant.zone));
+  const manyFoods = categories.length > 1;
 
   const heroLogos = restaurants
     .filter((restaurant): restaurant is typeof restaurant & { photoUrl: string } => restaurant.photoUrl !== null)
@@ -47,16 +54,27 @@ export default async function Home() {
       <main>
         <HomeHero
           restaurantCount={restaurants.length}
-          zoneCount={zones.length}
+          zoneCount={zones.size}
           criteriaCount={RATING_CRITERIA.length}
           logos={heroLogos}
+          foods={catalogs.map((catalog) => ({ category: catalog.category, count: catalog.restaurants.length }))}
         />
         <Suspense fallback={christmasSpecial}>
           <SeasonalChristmasSpecial />
         </Suspense>
-        <TopRestaurants restaurants={restaurants} />
+        {manyFoods ? (
+          <BestOfEach
+            items={catalogs.map((catalog) => ({
+              category: catalog.category,
+              // El catálogo llega en orden "Top": el primero con nota es el líder.
+              leader: catalog.restaurants.find((restaurant) => restaurant.rating.display !== null) ?? null,
+            }))}
+          />
+        ) : (
+          <TopRestaurants restaurants={restaurants} />
+        )}
         {/* El catálogo con buscador vive en /ranking; arriba queda solo el adelanto del top. */}
-        <MethodologySection />
+        <MethodologySection allFood={manyFoods} />
       </main>
       <SiteFooter />
       <AppTabBar />

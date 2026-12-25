@@ -3,10 +3,12 @@ import Link from "next/link";
 import { RATING_CRITERIA } from "@/domain/rating/criteria";
 import { BrandArt } from "@/components/brand/brand-logo";
 import { CriterionIcon } from "@/components/rating/criterion-icon";
-import { METHODOLOGY_TEXT } from "./messages";
+import { METHODOLOGY_ALL_FOOD, METHODOLOGY_TEXT } from "./messages";
 
 /** Cómo se califica: los criterios salen de domain/, así la home siempre muestra los mismos que el formulario. */
-export function MethodologySection() {
+export function MethodologySection({ allFood = false }: { allFood?: boolean }) {
+  const text = allFood ? { ...METHODOLOGY_TEXT, ...METHODOLOGY_ALL_FOOD } : METHODOLOGY_TEXT;
+  const criteria = allFood ? METHODOLOGY_ALL_FOOD.criteria : RATING_CRITERIA;
   return (
     <section id="metodologia" aria-labelledby="metodologia-title" className="scroll-mt-20 border-t border-line bg-white py-16 sm:scroll-mt-24 sm:py-20">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
@@ -14,10 +16,10 @@ export function MethodologySection() {
         <h2 id="metodologia-title" className="mt-2 max-w-2xl text-3xl font-extrabold leading-tight tracking-tight text-balance sm:text-4xl">
           {METHODOLOGY_TEXT.title}
         </h2>
-        <p className="mt-4 max-w-2xl text-base leading-7 text-ink-muted">{METHODOLOGY_TEXT.lead}</p>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-ink-muted">{text.lead}</p>
 
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {RATING_CRITERIA.map((criterion) => (
+          {criteria.map((criterion) => (
             <li key={criterion.key} className="flex flex-col rounded-2xl border border-line bg-cream p-5 sm:p-6">
               <span className="flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
                 <CriterionIcon criterion={criterion.key} size={22} />
@@ -32,9 +34,9 @@ export function MethodologySection() {
           ))}
         </ul>
 
-        <h3 className="mt-14 text-xl font-extrabold sm:text-2xl">{METHODOLOGY_TEXT.stepsTitle}</h3>
+        <h3 className="mt-14 text-xl font-extrabold sm:text-2xl">{text.stepsTitle}</h3>
         <ol className="mt-5 grid gap-4 md:grid-cols-3">
-          {METHODOLOGY_TEXT.steps.map((step, index) => (
+          {text.steps.map((step, index) => (
             <li key={step.title} className="flex items-start gap-4 rounded-2xl border border-line p-5">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-dark text-base font-extrabold text-white" aria-hidden="true">
                 {index + 1}
@@ -52,7 +54,7 @@ export function MethodologySection() {
             {/* La Cholita de ComiDeli levanta la copa: le da cara al cierre de la home. */}
             <BrandArt art="cholita" sizes="(min-width: 640px) 160px, 112px" className="h-24 w-auto shrink-0 self-start drop-shadow-[0_8px_16px_rgb(0_0_0/0.18)] sm:-my-3 sm:h-36 sm:self-center" />
             <div>
-              <h3 className="max-w-xl text-2xl font-extrabold leading-tight sm:text-3xl">{METHODOLOGY_TEXT.suggestTitle}</h3>
+              <h3 className="max-w-xl text-2xl font-extrabold leading-tight sm:text-3xl">{text.suggestTitle}</h3>
               <p className="mt-3 max-w-xl text-base leading-7 text-white/90">{METHODOLOGY_TEXT.suggestLead}</p>
             </div>
           </div>
