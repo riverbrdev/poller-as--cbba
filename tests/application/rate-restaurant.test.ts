@@ -16,6 +16,7 @@ const kingdom: RestaurantRecord = {
   address: "Av. América",
   mapsUrl: null,
   photoUrl: null,
+  category: "chicken",
 };
 
 const user = (overrides: Partial<UserRecord> = {}): UserRecord => ({

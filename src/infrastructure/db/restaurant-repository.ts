@@ -11,6 +11,7 @@ const restaurantFields = {
   address: restaurants.address,
   mapsUrl: restaurants.mapsUrl,
   photoUrl: restaurants.photoUrl,
+  category: restaurants.category,
 };
 
 export function createDrizzleRestaurantRepository(db: Db): RestaurantRepository {

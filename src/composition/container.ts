@@ -25,6 +25,8 @@ import { createGetRestaurantBySlug } from "@/application/restaurant/get-restaura
 import { createGetRestaurantDetail } from "@/application/restaurant/get-restaurant-detail";
 import { createListActiveRestaurants } from "@/application/restaurant/list-active-restaurants";
 import { createListCatalogRestaurants } from "@/application/restaurant/list-catalog-restaurants";
+import { createListAvailableCategories } from "@/application/restaurant/list-available-categories";
+import { createListRouletteRestaurants } from "@/application/restaurant/list-roulette-restaurants";
 import { createGetMyProfile } from "@/application/user/get-my-profile";
 import { createGetUserById } from "@/application/user/get-user-by-id";
 import { createRegisterWithPassword } from "@/application/user/register-with-password";
@@ -73,6 +75,8 @@ export const useCases = {
   getMyProfile: createGetMyProfile({ users, reviews }),
   listActiveRestaurants: createListActiveRestaurants({ restaurants }),
   listCatalogRestaurants: createListCatalogRestaurants({ restaurants, ratings }),
+  listAvailableCategories: createListAvailableCategories({ restaurants }),
+  listRouletteRestaurants: createListRouletteRestaurants({ restaurants, ratings }),
   getRestaurantBySlug: createGetRestaurantBySlug({ restaurants }),
   getRestaurantDetail: createGetRestaurantDetail({ restaurants, ratings }),
   rateRestaurant: createRateRestaurant({ users, restaurants, ratings }),

@@ -3,7 +3,9 @@ import type { ReviewFilter } from "@/application/ports/review-repository";
 import type { ReviewList } from "@/application/rating/list-restaurant-reviews";
 import type { ZoneSummary } from "@/application/restaurant/list-active-restaurants";
 import type { RatingCriterionKey } from "@/domain/rating/criteria";
-import { scoreDisplay, type RankingStatus, type ScoreDisplay } from "@/domain/rating/ranking";
+import { scoreDisplay, scoreToNumber, type RankingStatus, type ScoreDisplay } from "@/domain/rating/ranking";
+import type { FoodCategory } from "@/domain/restaurant/category";
+import type { RouletteEntry } from "@/domain/restaurant/roulette";
 import { useCases } from "@/composition/container";
 
 /**
@@ -43,18 +45,21 @@ export type CatalogRestaurantDto = {
   address: string;
   photoUrl: string | null;
   mapsUrl: string | null;
+  category: FoodCategory;
   rating: CatalogRatingDto;
 };
 
 /**
- * Catálogo de la home con la nota de cada pollería. Lleva la etiqueta "ratings":
+ * Catálogo de una categoría (pollo por defecto) con la nota de cada local. Lleva la etiqueta "ratings":
  * un voto cambia la nota de todas, así que la home se refresca igual que el perfil.
  */
-export async function getCatalogRestaurants(): Promise<{ restaurants: CatalogRestaurantDto[]; zones: ZoneSummary[] }> {
+export async function getCatalogRestaurants(
+  category: FoodCategory = "chicken",
+): Promise<{ restaurants: CatalogRestaurantDto[]; zones: ZoneSummary[] }> {
   "use cache";
   cacheLife("minutes");
   cacheTag(RATINGS_CACHE_TAG);
-  const { restaurants, zones } = await useCases.listCatalogRestaurants();
+  const { restaurants, zones } = await useCases.listCatalogRestaurants(category);
   return {
     restaurants: restaurants.map(({ restaurant, score }) => ({
       slug: restaurant.slug,
@@ -63,6 +68,7 @@ export async function getCatalogRestaurants(): Promise<{ restaurants: CatalogRes
       address: restaurant.address,
       photoUrl: restaurant.photoUrl,
       mapsUrl: restaurant.mapsUrl,
+      category: restaurant.category,
       rating: {
         status: score.status,
         voteCount: score.voteCount,
@@ -72,6 +78,40 @@ export async function getCatalogRestaurants(): Promise<{ restaurants: CatalogRes
     })),
     zones,
   };
+}
+
+/** Categorías con al menos un local activo. */
+export async function getAvailableCategories(): Promise<FoodCategory[]> {
+  "use cache";
+  cacheLife("minutes");
+  return useCases.listAvailableCategories();
+}
+
+/** Local de la ruleta: lo que pide rouletteCandidates (score, ratingCount) más lo necesario para mostrarlo. */
+export type RouletteRestaurantDto = RouletteEntry & {
+  name: string;
+  zone: string;
+  photoUrl: string | null;
+  /** Nota lista para mostrar; null si no tiene votos. */
+  display: ScoreDisplay | null;
+};
+
+/** Locales de todas las categorías para la ruleta. El sorteo en sí corre en el cliente. */
+export async function getRouletteRestaurants(): Promise<RouletteRestaurantDto[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(RATINGS_CACHE_TAG);
+  const entries = await useCases.listRouletteRestaurants();
+  return entries.map(({ restaurant, score }) => ({
+    slug: restaurant.slug,
+    name: restaurant.name,
+    category: restaurant.category,
+    zone: restaurant.zone,
+    photoUrl: restaurant.photoUrl,
+    score: score.score ? scoreToNumber(score.score) : null,
+    ratingCount: score.voteCount,
+    display: score.score ? scoreDisplay(score.score) : null,
+  }));
 }
 
 /** Lo que recibe la página de detalle. Serializable: sin bigint ni fracciones (contracts/restaurant-detail-page.md). */
@@ -85,6 +125,7 @@ export type RestaurantDetailDto = {
     address: string;
     mapsUrl: string | null;
     photoUrl: string | null;
+    category: FoodCategory;
   };
   voteCount: number;
   status: RankingStatus;
@@ -116,6 +157,7 @@ export async function getRestaurantDetail(slug: string): Promise<RestaurantDetai
       address: restaurant.address,
       mapsUrl: restaurant.mapsUrl,
       photoUrl: restaurant.photoUrl,
+      category: restaurant.category,
     },
     voteCount: score.voteCount,
     status: score.status,

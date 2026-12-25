@@ -3,11 +3,14 @@ import type { RatingRecord } from "@/application/ports/rating-repository";
 import type { RestaurantRecord } from "@/application/ports/restaurant-repository";
 import { createGetRestaurantDetail } from "@/application/restaurant/get-restaurant-detail";
 import { createListCatalogRestaurants } from "@/application/restaurant/list-catalog-restaurants";
+import { createListAvailableCategories } from "@/application/restaurant/list-available-categories";
+import { createListRouletteRestaurants } from "@/application/restaurant/list-roulette-restaurants";
 import { compareScores } from "@/domain/rating/ranking";
+import type { FoodCategory } from "@/domain/restaurant/category";
 import { createFakeRatingRepository, createFakeRestaurantRepository } from "./fakes";
 
 function restaurant(id: string, zone = "Centro"): RestaurantRecord {
-  return { id, name: `Pollería ${id}`, slug: id, zone, address: "Calle 1", mapsUrl: null, photoUrl: null };
+  return { id, name: `Pollería ${id}`, slug: id, zone, address: "Calle 1", mapsUrl: null, photoUrl: null, category: "chicken" };
 }
 
 function votes(restaurantId: string, count: number, note: number): RatingRecord[] {
@@ -169,5 +172,62 @@ describe("listCatalogRestaurants: el top se reordena con los votos", () => {
       { id: "eco", status: "ranked", position: 4 },
       { id: "alfa", status: "unrated", position: null },
     ]);
+  });
+});
+
+describe("categorías: cada comida tiene su propio ranking", () => {
+  const of = (id: string, category: FoodCategory, zone = "Centro"): RestaurantRecord => ({
+    ...restaurant(id, zone),
+    category,
+  });
+  const chickens = [of("alfa", "chicken"), of("bravo", "chicken"), of("charlie", "chicken")];
+  const chickenVotes = [...votes("alfa", 10, 9), ...votes("bravo", 12, 7), ...votes("charlie", 3, 8)];
+  const others = [of("burger", "burger", "Sur"), of("pizza", "pizza", "Norte")];
+  const otherVotes = [...votes("burger", 30, 10), ...votes("pizza", 40, 1)];
+  const all = () => setup([...chickens, ...others], [...chickenVotes, ...otherVotes]);
+
+  it("los votos de otra categoría no cambian nota ni puesto de Pollo", async () => {
+    const before = await setup(chickens, chickenVotes).list();
+    const after = await all().list();
+
+    expect(after).toEqual(before);
+  });
+
+  it("la ficha de una pollería tampoco cambia", async () => {
+    const before = await setup(chickens, chickenVotes).detail("bravo");
+    const after = await all().detail("bravo");
+
+    expect(after).toEqual(before);
+    expect(after?.score.position).toBe(2);
+  });
+
+  it("cada categoría tiene su puesto 1 y sus zonas", async () => {
+    const { list, detail } = all();
+    const burgers = await list("burger");
+
+    expect(burgers.restaurants.map((entry) => [entry.restaurant.id, entry.score.position])).toEqual([["burger", 1]]);
+    expect(burgers.zones).toEqual([{ name: "Sur", count: 1 }]);
+    expect((await detail("pizza"))?.score.position).toBe(1);
+  });
+
+  it("la ruleta recibe la misma nota que el catálogo de cada comida", async () => {
+    const records = [...chickens, ...others];
+    const ratings = createFakeRatingRepository([...chickenVotes, ...otherVotes]);
+    const restaurants = createFakeRestaurantRepository(records);
+    const roulette = await createListRouletteRestaurants({ restaurants, ratings })();
+    const list = createListCatalogRestaurants({ restaurants, ratings });
+
+    for (const category of ["chicken", "burger", "pizza"] as const) {
+      for (const { restaurant: item, score } of (await list(category)).restaurants) {
+        expect(roulette.find((entry) => entry.restaurant.id === item.id)?.score).toEqual(score);
+      }
+    }
+    expect(roulette).toHaveLength(records.length);
+  });
+
+  it("solo lista las categorías con locales activos, en orden fijo", async () => {
+    const restaurants = createFakeRestaurantRepository([of("p", "pizza"), of("c", "chicken")]);
+
+    expect(await createListAvailableCategories({ restaurants })()).toEqual(["chicken", "pizza"]);
   });
 });

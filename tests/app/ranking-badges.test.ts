@@ -15,7 +15,7 @@ import { createFakeRatingRepository, createFakeRestaurantRepository } from "../a
  */
 
 function restaurant(id: string): RestaurantRecord {
-  return { id, name: `Pollería ${id}`, slug: id, zone: "Centro", address: "Calle 1", mapsUrl: null, photoUrl: null };
+  return { id, name: `Pollería ${id}`, slug: id, zone: "Centro", address: "Calle 1", mapsUrl: null, photoUrl: null, category: "chicken" };
 }
 
 function votes(restaurantId: string, count: number, note: number, from = 0): RatingRecord[] {
