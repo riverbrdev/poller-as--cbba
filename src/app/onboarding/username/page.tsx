@@ -80,7 +80,7 @@ async function UsernameOnboardingContent({ searchParams }: UsernameOnboardingPag
 
       <div className="mt-6 border-t border-auth-line pt-5 text-center">
         <p className="text-xs leading-relaxed text-neutral-500">
-          Podrás empezar a calificar tus <span className="font-semibold text-gray-700">pollerías</span> favoritas de
+          Podrás empezar a calificar tus <span className="font-semibold text-gray-700">locales</span> favoritos de
           Cochabamba de inmediato.
         </p>
       </div>

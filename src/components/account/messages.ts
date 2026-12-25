@@ -10,7 +10,7 @@ export const ACCOUNT_TEXT = {
   emailLabel: "Correo",
   signInMethodLabel: "Forma de ingreso",
   myReviews: "Mis reseñas",
-  noReviews: "Todavía no has calificado ninguna pollería.",
+  noReviews: "Todavía no has calificado ningún local.",
 } as const;
 
 export const SIGN_IN_METHOD_TEXT = {

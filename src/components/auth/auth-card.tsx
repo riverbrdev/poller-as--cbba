@@ -35,7 +35,7 @@ function SiteHeader() {
 function SiteFooter() {
   return (
     <footer className="w-full border-t border-auth-line/80 bg-auth-cream px-4 py-5 text-center">
-      <p className="text-xs text-auth-ink-muted">© 2026 ComiDeli • El ranking comunitario de pollerías</p>
+      <p className="text-xs text-auth-ink-muted">© 2026 ComiDeli • El ranking de comida de la comunidad</p>
     </footer>
   );
 }
