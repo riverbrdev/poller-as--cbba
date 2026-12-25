@@ -29,6 +29,8 @@ type RatingFormProps = {
   action: (state: RatingFormState, formData: FormData) => Promise<RatingFormState>;
   /** Si participa en el sorteo abierto, la pantalla de éxito ofrece volver a él. Solo presentación. */
   showRaffleLink?: boolean;
+  /** Si con este voto debe volver solo al sorteo. Vale el dato de antes de enviar. Solo presentación. */
+  returnToRaffle?: boolean;
   /**
    * El voto que ya tenía esta persona (o null). Lo resuelve el mismo componente, no la página:
    * así, cuando la página se vuelve a renderizar justo después de votar (updateTag), React conserva
@@ -64,10 +66,13 @@ function SubmitButton({ disabled, pending }: { disabled: boolean; pending: boole
   );
 }
 
-export function RatingForm({ restaurant, hero, action, alreadyRated, showRaffleLink = false }: RatingFormProps) {
+export function RatingForm({ restaurant, hero, action, alreadyRated, showRaffleLink = false, returnToRaffle = false }: RatingFormProps) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" });
   const [scores, setScores] = useState<Partial<RatingScores>>({});
   const [comment, setComment] = useState("");
+  // Se fija al enviar: tras votar la página se vuelve a renderizar con el progreso nuevo y, si este voto completa
+  // la participación, `returnToRaffle` pasa a false y la barra se desmontaría.
+  const [autoReturn, setAutoReturn] = useState(false);
 
   const done = RATING_CRITERIA.filter((criterion) => typeof scores[criterion.key] === "number").length;
   const overall = overallScore(scores);
@@ -91,7 +96,7 @@ export function RatingForm({ restaurant, hero, action, alreadyRated, showRaffleL
         <div className="mt-6">
           <RatedScores scores={scores} category={restaurant.category} />
         </div>
-        <AfterVoteLinks category={restaurant.category} slug={restaurant.slug} showRaffleLink={showRaffleLink} autoReturn />
+        <AfterVoteLinks category={restaurant.category} slug={restaurant.slug} showRaffleLink={showRaffleLink} autoReturn={autoReturn} />
       </RatingLayout>
     );
   }
@@ -121,7 +126,7 @@ export function RatingForm({ restaurant, hero, action, alreadyRated, showRaffleL
   );
 
   return (
-    <form action={formAction}>
+    <form action={formAction} onSubmit={() => setAutoReturn(returnToRaffle)}>
       <input type="hidden" name="slug" value={restaurant.slug} />
       <RatingLayout
         hero={hero}
