@@ -9,16 +9,18 @@ export type RaffleProgress = { hasRating: boolean; hasComment: boolean };
  * o falla la base). Lee hora y sesión del pedido: llamarlo solo dentro de <Suspense>. Sin sesión no toca la base.
  */
 export async function loadRaffleProgress(): Promise<RaffleProgress | null> {
+  // Fuera del try a propósito: en el prerender (build y revalidación del shell) `connection()` queda colgado y Next
+  // lo rechaza al terminar. Si lo atrapamos, cada prerender se registra como "RaffleNotice failed" sin serlo.
+  if (!(await isRaffleOpenNow())) return null;
   try {
-    if (!(await isRaffleOpenNow())) return null;
     const session = await auth();
     if (!session?.user.id) return null;
     const status = await useCases.getMyRaffleStatus(session.user.id);
     if (!status.participated) return null;
     return { hasRating: status.progress?.hasRating ?? false, hasComment: status.progress?.hasComment ?? false };
-  } catch {
-    // El aviso es opcional: sin migración o con la base caída la página sigue.
-    console.error("RaffleNotice failed");
+  } catch (error) {
+    // El aviso es opcional: con la base caída la página sigue, pero el log dice qué pasó.
+    console.error("RaffleNotice failed", error);
     return null;
   }
 }
