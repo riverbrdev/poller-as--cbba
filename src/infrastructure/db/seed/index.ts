@@ -1,12 +1,11 @@
 // Carga las pollerías iniciales. Uso: pnpm db:seed
 // Es idempotente: si el slug ya existe, la pollería no se vuelve a insertar.
-import { toSlug } from "../../../domain/restaurant/slug.ts";
 import { createDb } from "../client.ts";
 import { restaurants } from "../schema.ts";
-import { seedRestaurants } from "./restaurants.ts";
+import { seedRestaurants, seedSlug } from "./restaurants.ts";
 
 const rows = seedRestaurants.map((restaurant) => {
-  const slug = toSlug(restaurant.name);
+  const slug = seedSlug(restaurant);
   return { ...restaurant, slug, photoUrl: `/pollerias/${slug}.webp` };
 });
 
