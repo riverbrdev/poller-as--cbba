@@ -1,17 +1,10 @@
-import { randomInt } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { createListActiveRestaurants } from "@/application/restaurant/list-active-restaurants";
-import { criteriaFor } from "@/domain/rating/criteria";
 import { isRaffleOpen } from "@/domain/raffle/window";
-import type { FoodCategory } from "@/domain/restaurant/category";
-import { createDb } from "@/infrastructure/db/client";
-import { createDrizzleRestaurantRepository } from "@/infrastructure/db/restaurant-repository";
-import { createPasswordUser, e2eEmail, e2eUsername, randomSuffix, signInAsGoogleUser, useOwnClientIp } from "./helpers";
+import { useOwnClientIp } from "./helpers";
+import { joinRaffle, rateWithComment, signedInUser } from "./raffle-helpers";
 
 // Spec 006, FR-013: al sorteo solo entran las calificaciones de pollerías.
 // Las participaciones se borran en cascada con los usuarios e2e- (global-setup.ts).
-const listActive = createListActiveRestaurants({ restaurants: createDrizzleRestaurantRepository(createDb()) });
-
 const CONFIRMED = "¡Participación confirmada!";
 const PENDING = "Casi listo: falta confirmar tu participación";
 
@@ -20,43 +13,6 @@ test.skip(!isRaffleOpen(new Date()), "El sorteo ya cerró: no se puede inscribir
 test.beforeEach(async ({ context }) => {
   await useOwnClientIp(context);
 });
-
-async function signedInUser(page: Page) {
-  const suffix = randomSuffix();
-  const user = await createPasswordUser({ username: e2eUsername(suffix), email: e2eEmail(suffix) });
-  await signInAsGoogleUser(page.context(), user);
-  return user;
-}
-
-async function rateWithComment(page: Page, category: FoodCategory) {
-  const restaurant = (await listActive(category)).restaurants[0];
-  if (!restaurant) throw new Error("La base no tiene locales de esa comida");
-  await page.goto(`/calificar/${restaurant.slug}`);
-  for (const criterion of criteriaFor(category)) {
-    await page.locator("label", { has: page.getByRole("radio", { name: `${criterion.title}, 8`, exact: true }) }).click();
-  }
-  await page.getByLabel("Comentario").fill(`Sorteo e2e ${randomSuffix()}`);
-  await page.getByRole("button", { name: "Enviar mi calificación" }).click();
-  await expect(page.getByRole("heading", { name: "¡Gracias! Tu calificación quedó guardada" })).toBeVisible({
-    timeout: 15_000,
-  });
-  return restaurant;
-}
-
-/** Se inscribe desde /sorteo y se queda en la pantalla que pinta el servidor, sin recargar. */
-async function joinRaffle(page: Page) {
-  await page.goto("/sorteo");
-  await page.getByLabel("Nombre completo").fill("Prueba Automatica");
-  // Celular único por corrida: la base no admite dos participaciones con el mismo.
-  await page.getByLabel("Celular o WhatsApp").fill(`6${String(randomInt(10_000_000)).padStart(7, "0")}`);
-  const submit = page.getByRole("button", { name: "Participar en el sorteo" });
-  // Al centro, lejos de la barra de abajo. El toque con el botón pegado al borde se prueba aparte.
-  await submit.evaluate((button) => button.scrollIntoView({ block: "center", behavior: "instant" }));
-  await submit.click();
-  await expect(page.getByRole("heading", { name: /Participación confirmada|falta confirmar/ })).toBeVisible({
-    timeout: 15_000,
-  });
-}
 
 const progress = (page: Page) => page.getByRole("progressbar", { name: "Avance en el sorteo" }).filter({ visible: true });
 
