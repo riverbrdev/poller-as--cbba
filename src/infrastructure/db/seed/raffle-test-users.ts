@@ -60,7 +60,8 @@ async function create(rawCount: string | undefined, extra: string[]) {
   const restaurantRows = await db
     .select({ id: restaurants.id })
     .from(restaurants)
-    .where(eq(restaurants.status, "active"))
+    // Solo pollerías: el sorteo no cuenta calificaciones de otras categorías.
+    .where(and(eq(restaurants.status, "active"), eq(restaurants.category, "chicken")))
     .orderBy(asc(restaurants.slug));
   if (restaurantRows.length === 0) fail("Abortado: no hay pollerías activas en la base. Corre el seed de pollerías primero.");
 
