@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { toSlug } from "../../src/domain/restaurant/slug";
+import {
+  type ExistingRestaurant,
+  foodRestaurants,
+  inspectCatalog,
+  publishBlockers,
+} from "../../src/infrastructure/db/seed/food-categories-data";
+
+const loaded = (): ExistingRestaurant[] => foodRestaurants.map((r) => ({ ...r, status: "hidden" }));
+const inspect = (rows: ExistingRestaurant[]) => inspectCatalog(foodRestaurants, rows);
+const withFirst = (change: Partial<ExistingRestaurant>) => {
+  const [first, ...rest] = loaded();
+  return [{ ...first!, ...change }, ...rest];
+};
+
+describe("datos de hamburguesas y pizzas", () => {
+  it("son 13 locales con slug único y válido: 6 de hamburguesas y 7 de pizzas", () => {
+    expect(foodRestaurants).toHaveLength(13);
+    expect(new Set(foodRestaurants.map((r) => r.slug)).size).toBe(13);
+    for (const r of foodRestaurants) expect(toSlug(r.slug)).toBe(r.slug);
+    expect(foodRestaurants.filter((r) => r.category === "burger")).toHaveLength(6);
+    expect(foodRestaurants.filter((r) => r.category === "pizza")).toHaveLength(7);
+  });
+
+  it("cada enlace de mapa lleva coordenadas de Cochabamba", () => {
+    for (const r of foodRestaurants) {
+      expect(r.mapsUrl).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=-17\.\d+,-66\.\d+$/);
+    }
+  });
+});
+
+describe("estado de la carga", () => {
+  it("con la base vacía faltan todos y no se puede publicar", () => {
+    const report = inspect([]);
+    expect(report.missing).toHaveLength(13);
+    expect(publishBlockers(report)).toHaveLength(1);
+  });
+
+  it("con los 13 ocultos y completos se puede publicar", () => {
+    const report = inspect(loaded());
+    expect(report.hidden).toHaveLength(13);
+    expect(publishBlockers(report)).toEqual([]);
+  });
+
+  it("un slug con otra categoría es conflicto", () => {
+    const report = inspect(withFirst({ category: "chicken" }));
+    expect(report.conflicts).toEqual(["burgerhaus-cafe"]);
+    expect(report.hidden).toHaveLength(12);
+    expect(publishBlockers(report)).toHaveLength(1);
+  });
+
+  it("no publica si falta uno, si alguno ya está activo o si le faltan datos", () => {
+    expect(publishBlockers(inspect(loaded().slice(1)))).toHaveLength(1);
+    expect(publishBlockers(inspect(withFirst({ status: "active" })))).toHaveLength(1);
+    for (const change of [{ mapsUrl: null }, { address: "  " }, { zone: "" }, { name: "" }]) {
+      expect(publishBlockers(inspect(withFirst(change)))).toHaveLength(1);
+    }
+  });
+});

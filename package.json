@@ -16,6 +16,10 @@
     "db:seed": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/index.ts",
     "db:seed:raffle-test": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/raffle-test-users.ts create",
     "db:seed:raffle-test:cleanup": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/raffle-test-users.ts cleanup",
+    "db:seed:food:check": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/food-categories.ts check",
+    "db:seed:food:load": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/food-categories.ts load",
+    "db:seed:food:publish": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/food-categories.ts publish",
+    "db:seed:food:unpublish": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/food-categories.ts unpublish",
     "test:e2e": "playwright test"
   },
   "dependencies": {
