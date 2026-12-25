@@ -19,7 +19,7 @@ export default async function RoulettePage() {
       <SeasonalSiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-12 pt-5 sm:px-8 sm:pt-10">
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{ROULETTE_TEXT.title}</h1>
-        <p className="mb-5 mt-1 text-base text-ink-muted sm:mb-8">{ROULETTE_TEXT.lead}</p>
+        <p className="mb-3 mt-1 text-base text-ink-muted sm:mb-8">{ROULETTE_TEXT.lead}</p>
         <Roulette items={items} />
       </main>
       <SiteFooter />
