@@ -1,6 +1,6 @@
 // Carga y publicación de los locales de hamburguesas y pizzas (spec 006).
 //   pnpm db:seed:food:check       solo lectura
-//   pnpm db:seed:food:load        inserta ocultos; repetirlo no duplica
+//   pnpm db:seed:food:load        inserta ocultos y completa fotos vacías; repetirlo no duplica
 //   pnpm db:seed:food:publish     pasa a activos los 13, todos o ninguno
 //   pnpm db:seed:food:unpublish   vuelta atrás: los vuelve a ocultar
 // Exige SEED_EXPECTED_DB_HOST (host exacto de DATABASE_URL). No acepta URLs por argumento.
@@ -43,6 +43,7 @@ async function readReport() {
       zone: restaurants.zone,
       address: restaurants.address,
       mapsUrl: restaurants.mapsUrl,
+      photoUrl: restaurants.photoUrl,
     })
     .from(restaurants)
     .where(inArray(restaurants.slug, slugs));
@@ -58,6 +59,7 @@ async function check() {
   console.log(`Faltantes: ${list(report.missing)}`);
   console.log(`Slugs en conflicto: ${list(report.conflicts)}`);
   console.log(`Con datos incompletos: ${list(report.incomplete)}`);
+  console.log(`Sin foto: ${list(report.withoutPhoto)}`);
 }
 
 async function load() {
@@ -81,11 +83,33 @@ async function load() {
     })
     .returning({ slug: restaurants.slug });
 
+  const photos = await fillPhotos(before.withoutPhoto);
+
   const inserted = written.filter((row) => before.missing.includes(row.slug)).length;
   console.log(
     `Carga: ${inserted} nuevos (ocultos), ${written.length - inserted} actualizados, ` +
-      `${foodRestaurants.length - written.length} sin tocar.`,
+      `${foodRestaurants.length - written.length} sin tocar. Fotos completadas: ${photos}.`,
   );
+}
+
+/** Pone la foto a los ya cargados que no tienen, activos u ocultos. No toca ningún otro campo. */
+async function fillPhotos(withoutPhoto: string[]) {
+  let filled = 0;
+  for (const { slug, category, photoUrl } of foodRestaurants.filter((r) => withoutPhoto.includes(r.slug))) {
+    const rows = await db
+      .update(restaurants)
+      .set({ photoUrl })
+      .where(
+        and(
+          eq(restaurants.slug, slug),
+          eq(restaurants.category, category),
+          sql`btrim(coalesce(${restaurants.photoUrl}, '')) = ''`,
+        ),
+      )
+      .returning({ slug: restaurants.slug });
+    filled += rows.length;
+  }
+  return filled;
 }
 
 async function publish() {

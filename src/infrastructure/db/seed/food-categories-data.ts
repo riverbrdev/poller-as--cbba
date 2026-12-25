@@ -9,6 +9,7 @@ export type FoodRestaurant = {
   zone: string;
   address: string;
   mapsUrl: string;
+  photoUrl: string;
 };
 
 export type ExistingRestaurant = {
@@ -19,11 +20,12 @@ export type ExistingRestaurant = {
   zone: string;
   address: string;
   mapsUrl: string | null;
+  photoUrl: string | null;
 };
 
 const mapsUrl = (lat: number, lng: number) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
-export const foodRestaurants: readonly FoodRestaurant[] = [
+const venues: readonly Omit<FoodRestaurant, "photoUrl">[] = [
   { slug: "burgerhaus-cafe", name: "Burgerhaus & Café", category: "burger", zone: "Norte", address: "Av. Melchor Urquidi", mapsUrl: mapsUrl(-17.3763294, -66.1495292) },
   { slug: "burger-king-prado", name: "Burger King Prado", category: "burger", zone: "Centro", address: "Av. José Ballivián (El Prado)", mapsUrl: mapsUrl(-17.3832574, -66.1595453) },
   { slug: "krustys", name: "Krusty's", category: "burger", zone: "Sarco", address: "Tadeo Haenke esq. Av. Melchor Pérez de Olguín", mapsUrl: mapsUrl(-17.3821918, -66.1756563) },
@@ -39,6 +41,12 @@ export const foodRestaurants: readonly FoodRestaurant[] = [
   { slug: "retro-pizza", name: "Retro Pizza", category: "pizza", zone: "Centro", address: "JR7V+G99", mapsUrl: mapsUrl(-17.3862076, -66.1565304) },
 ];
 
+/** La foto de cada local es public/pollerias/<slug>.webp, igual que las pollerías. */
+export const foodRestaurants: readonly FoodRestaurant[] = venues.map((venue) => ({
+  ...venue,
+  photoUrl: `/pollerias/${venue.slug}.webp`,
+}));
+
 export type CatalogReport = {
   /** Locales de la lista que ya están en la base con su categoría. */
   hidden: string[];
@@ -48,6 +56,8 @@ export type CatalogReport = {
   conflicts: string[];
   /** Ya cargados pero sin algún dato obligatorio. */
   incomplete: string[];
+  /** Ya cargados sin foto. No impide publicar. */
+  withoutPhoto: string[];
 };
 
 const isBlank = (value: string | null) => value === null || value.trim() === "";
@@ -57,7 +67,7 @@ export function inspectCatalog(
   existing: readonly ExistingRestaurant[],
 ): CatalogReport {
   const bySlug = new Map(existing.map((row) => [row.slug, row]));
-  const report: CatalogReport = { hidden: [], active: [], missing: [], conflicts: [], incomplete: [] };
+  const report: CatalogReport = { hidden: [], active: [], missing: [], conflicts: [], incomplete: [], withoutPhoto: [] };
   for (const { slug, category } of expected) {
     const row = bySlug.get(slug);
     if (!row) report.missing.push(slug);
@@ -65,6 +75,7 @@ export function inspectCatalog(
     else {
       report[row.status].push(slug);
       if ([row.name, row.zone, row.address, row.mapsUrl].some(isBlank)) report.incomplete.push(slug);
+      if (isBlank(row.photoUrl)) report.withoutPhoto.push(slug);
     }
   }
   return report;

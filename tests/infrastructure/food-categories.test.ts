@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { toSlug } from "../../src/domain/restaurant/slug";
 import {
@@ -21,6 +23,13 @@ describe("datos de hamburguesas y pizzas", () => {
     for (const r of foodRestaurants) expect(toSlug(r.slug)).toBe(r.slug);
     expect(foodRestaurants.filter((r) => r.category === "burger")).toHaveLength(6);
     expect(foodRestaurants.filter((r) => r.category === "pizza")).toHaveLength(7);
+  });
+
+  it("cada local apunta a su foto y el archivo existe", () => {
+    for (const r of foodRestaurants) {
+      expect(r.photoUrl).toBe(`/pollerias/${r.slug}.webp`);
+      expect(existsSync(join(process.cwd(), "public", r.photoUrl))).toBe(true);
+    }
   });
 
   it("cada enlace de mapa lleva coordenadas de Cochabamba", () => {
@@ -56,5 +65,20 @@ describe("estado de la carga", () => {
     for (const change of [{ mapsUrl: null }, { address: "  " }, { zone: "" }, { name: "" }]) {
       expect(publishBlockers(inspect(withFirst(change)))).toHaveLength(1);
     }
+  });
+
+  it("informa los cargados sin foto, activos u ocultos, sin impedir publicar", () => {
+    for (const photoUrl of [null, "", "  "]) {
+      const report = inspect(withFirst({ photoUrl }));
+      expect(report.withoutPhoto).toEqual(["burgerhaus-cafe"]);
+      expect(publishBlockers(report)).toEqual([]);
+    }
+    expect(inspect(withFirst({ photoUrl: null, status: "active" })).withoutPhoto).toEqual(["burgerhaus-cafe"]);
+  });
+
+  it("no marca como sin foto al que ya tiene otra, al faltante ni al de otra categoría", () => {
+    expect(inspect(withFirst({ photoUrl: "/pollerias/otra.webp" })).withoutPhoto).toEqual([]);
+    expect(inspect([]).withoutPhoto).toEqual([]);
+    expect(inspect(withFirst({ photoUrl: null, category: "chicken" })).withoutPhoto).toEqual([]);
   });
 });
