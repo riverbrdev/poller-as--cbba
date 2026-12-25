@@ -1,6 +1,24 @@
+import type { FoodCategory } from "@/domain/restaurant/category";
+
 /** Rutas de la navegación principal (header en computadora y barra de pestañas en celular). */
 export const HOME_HREF = "/";
 export const RANKING_HREF = "/ranking";
 export const VERSUS_HREF = "/versus";
 export const LOGIN_HREF = "/login";
 export const CHRISTMAS_HREF = "/especial-navidad";
+export const ROULETTE_HREF = "/ruleta";
+
+const RANKING_HREFS: Record<FoodCategory, string> = {
+  chicken: RANKING_HREF,
+  burger: `${RANKING_HREF}/hamburguesas`,
+  pizza: `${RANKING_HREF}/pizzas`,
+};
+
+export function rankingHref(category: FoodCategory): string {
+  return RANKING_HREFS[category];
+}
+
+/** Ficha canónica. Las pollerías conservan /polleria/[slug]: hay links compartidos (spec 006, FR-008). */
+export function restaurantHref({ category, slug }: { category: FoodCategory; slug: string }): string {
+  return category === "chicken" ? `/polleria/${slug}` : `/local/${slug}`;
+}
