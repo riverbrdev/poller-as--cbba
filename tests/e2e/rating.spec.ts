@@ -22,7 +22,7 @@ const listActive = createListActiveRestaurants({ restaurants: createDrizzleResta
 const SCORES = { "Sabor y crocancia": 9, "Cantidad y porción": 7, "Atención y rapidez": 8, Local: 6 } as const;
 
 async function firstRestaurant() {
-  const { restaurants } = await listActive();
+  const { restaurants } = await listActive("chicken");
   const restaurant = restaurants[0];
   if (!restaurant) throw new Error("La base no tiene pollerías");
   return restaurant;
@@ -50,8 +50,8 @@ test.beforeEach(async ({ context }) => {
 
 test.describe("botones de la tarjeta", () => {
   test("cada tarjeta tiene Calificar y, si hay ubicación, Mapa con el enlace de la base", async ({ page }) => {
-    const { restaurants } = await listActive();
-    await page.goto("/");
+    const { restaurants } = await listActive("chicken");
+    await page.goto("/ranking");
 
     for (const restaurant of restaurants) {
       const vote = page.getByRole("link", { name: `Calificar ${restaurant.name}` }).first();
@@ -74,7 +74,7 @@ test.describe("calificar una pollería", () => {
     const restaurant = await firstRestaurant();
     await signedInUser(page);
 
-    await page.goto("/");
+    await page.goto("/ranking");
     await page.getByRole("link", { name: `Calificar ${restaurant.name}` }).first().click();
 
     await expect(page).toHaveURL(`/calificar/${restaurant.slug}`);
@@ -118,7 +118,7 @@ test.describe("calificar una pollería", () => {
   test("una pollería inexistente muestra la página de no encontrada", async ({ page }) => {
     await signedInUser(page);
     await page.goto("/calificar/no-existe-esta-polleria");
-    await expect(page.getByRole("heading", { name: "No encontramos esta pollería" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No encontramos este local" })).toBeVisible();
   });
 });
 
@@ -134,7 +134,7 @@ test.describe("votar sin sesión", () => {
     const suffix = randomSuffix();
     await createPasswordUser({ username: e2eUsername(suffix), email: e2eEmail(suffix) });
 
-    await page.goto("/");
+    await page.goto("/ranking");
     await page.getByRole("link", { name: `Calificar ${restaurant.name}` }).first().click();
 
     await expect(page).toHaveURL(`/login?callbackUrl=${encodeURIComponent(`/calificar/${restaurant.slug}`)}`);
@@ -222,7 +222,7 @@ test.describe("ya voté esta pollería", () => {
 
     await fillAll(secondTab, 2);
     await secondTab.getByRole("button", { name: "Enviar mi calificación" }).click();
-    await expect(secondTab.getByText("Ya calificaste esta pollería.", { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(secondTab.getByText("Ya calificaste este local.", { exact: true }).filter({ visible: true })).toBeVisible();
 
     const saved = await ratingsOf(user.id);
     expect(saved).toHaveLength(1);
