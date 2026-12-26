@@ -14,6 +14,10 @@ import { ParticipateLink } from "@/components/home/site-header";
 export const instant = false;
 
 const ADMIN_PATH = "/admin";
+const TOOLS = [
+  { href: "/admin/sorteo", label: "Sorteo" },
+  { href: "/admin/ubicaciones", label: "Ubicaciones" },
+];
 
 /**
  * El metadata también pasa por la autorización: si quien mira no es admin, notFound() corta acá y
@@ -33,12 +37,17 @@ export default async function AdminPage() {
       <SeasonalSiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 md:py-10">
         <AdminWelcome username={admin.username} />
-        <Link
-          href="/admin/sorteo"
-          className="mt-4 inline-flex min-h-11 items-center rounded-full border border-brand/20 bg-white px-5 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-soft"
-        >
-          Sorteo
-        </Link>
+        <nav aria-label="Herramientas de administración" className="mt-4 flex flex-wrap gap-2">
+          {TOOLS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="inline-flex min-h-11 items-center rounded-full border border-brand/20 bg-white px-5 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-soft"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
       </main>
       <AppTabBar />
     </div>
