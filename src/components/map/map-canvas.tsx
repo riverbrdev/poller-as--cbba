@@ -104,14 +104,8 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
         created.keyboard.disableRotation();
         created.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
 
-        let styled = false;
-        // Después de cargar el estilo, un error suele ser una tesela suelta: el mapa sigue sirviendo.
-        created.on("error", () => {
-          if (!styled) fail();
-        });
+        watchFailures(created, fail, () => clearTimeout(timer));
         created.once("style.load", () => {
-          styled = true;
-          clearTimeout(timer);
           applyPalette(created, target);
           setEngine({ map: created, Marker: maplibre.Marker });
         });
@@ -239,6 +233,37 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
       })}
     </div>
   );
+}
+
+/**
+ * Avisa si el mapa quedaría en blanco: no llega el estilo, o las fuentes fallan sin haber traído
+ * ninguna tesela. `onSettled` corta el límite de espera cuando ya hay mapa que ver.
+ */
+function watchFailures(map: MapLibreMap, onFail: () => void, onSettled: () => void): void {
+  let styled = false;
+  let hasTiles = false;
+  let sourceFailed = false;
+
+  map.once("style.load", () => {
+    styled = true;
+  });
+  map.on("error", (event) => {
+    if (!styled) onFail();
+    else if ("sourceId" in event) sourceFailed = true;
+  });
+  map.on("data", (event) => {
+    // El relieve de fondo (raster) no cuenta: sin teselas vectoriales no hay calles.
+    if (event.dataType !== "source" || event.tile?.state !== "loaded") return;
+    if (map.getSource(event.sourceId)?.type !== "vector") return;
+    hasTiles = true;
+    onSettled();
+  });
+  // "idle": ya no queda nada por pedir. Se decide aquí y no con el primer error, porque una
+  // tesela suelta que falla no impide que lleguen las demás.
+  map.on("idle", () => {
+    if (!hasTiles && sourceFailed) onFail();
+    else onSettled();
+  });
 }
 
 /** Acerca los colores del mapa base a la paleta del sitio. Si el estilo cambia de capas, se omite. */

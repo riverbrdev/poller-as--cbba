@@ -1,0 +1,459 @@
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { createListMapRestaurants, type MapEntry } from "@/application/restaurant/list-map-restaurants";
+import { CATEGORY_TEXT } from "@/components/navigation/category-messages";
+import { rankingHref, restaurantHref } from "@/components/navigation/routes";
+import { MIN_VOTES_FOR_RANKING } from "@/domain/rating/ranking";
+import { FOOD_CATEGORIES } from "@/domain/restaurant/category";
+import type { Coordinates } from "@/domain/restaurant/location";
+import { createDb } from "@/infrastructure/db/client";
+import { createDrizzleRatingRepository } from "@/infrastructure/db/rating-repository";
+import { createDrizzleRestaurantLocationRepository } from "@/infrastructure/db/restaurant-location-repository";
+import { createDrizzleRestaurantRepository } from "@/infrastructure/db/restaurant-repository";
+import { ratings } from "@/infrastructure/db/schema";
+import { createPasswordUser, e2eEmail, e2eUsername, useOwnClientIp } from "./helpers";
+import { signedInUser, submitRating } from "./raffle-helpers";
+
+// Spec 004: mapa de locales. Solo la prueba final crea usuarios e2e- y votos (los borra global-setup.ts).
+// OpenFreeMap se reemplaza por un estilo mínimo, así las pruebas no dependen de la red.
+const db = createDb();
+const listMap = createListMapRestaurants({
+  restaurants: createDrizzleRestaurantRepository(db),
+  ratings: createDrizzleRatingRepository(db),
+  locations: createDrizzleRestaurantLocationRepository(db),
+});
+
+const TILES_HOST = "https://tiles.openfreemap.org/**";
+const STUB_STYLE = {
+  version: 8,
+  sources: {},
+  layers: [{ id: "background", type: "background", paint: { "background-color": "#f5f5f5" } }],
+};
+const NEAR_POINT: Coordinates = { latitude: -17.3705, longitude: -66.1612 };
+const LA_PAZ: Coordinates = { latitude: -16.4957, longitude: -68.1335 };
+
+let entries: MapEntry[];
+test.beforeAll(async () => {
+  entries = await listMap();
+});
+
+test.beforeEach(async ({ page }) => {
+  await page.route(TILES_HOST, (route) =>
+    route.request().url().endsWith("/styles/positron") ? route.fulfill({ json: STUB_STYLE }) : route.abort(),
+  );
+  // Cuenta cada pedido de ubicación que hace la página.
+  await page.addInitScript(() => {
+    const counter = window as unknown as { geoCalls: number };
+    counter.geoCalls = 0;
+    for (const method of ["getCurrentPosition", "watchPosition"] as const) {
+      const original = navigator.geolocation[method].bind(navigator.geolocation) as (...args: unknown[]) => unknown;
+      Object.defineProperty(navigator.geolocation, method, {
+        configurable: true,
+        value: (...args: unknown[]) => {
+          counter.geoCalls += 1;
+          return original(...args);
+        },
+      });
+    }
+  });
+});
+
+const geoCalls = (page: Page) => page.evaluate(() => (window as unknown as { geoCalls: number }).geoCalls);
+const markers = (page: Page) => page.locator(".maplibregl-marker button");
+const list = (page: Page) => page.locator("#lista");
+const filters = (page: Page) => page.getByRole("group", { name: "Filtrar por comida" });
+const onlyRanked = (page: Page) => page.getByRole("switch", { name: "Solo en el ranking" });
+const nearMe = (page: Page) => page.getByRole("button", { name: "Cerca de mí" });
+const sheet = (page: Page) => page.getByRole("dialog");
+
+const placed = () => entries.filter((entry) => entry.location);
+const namesOf = (items: readonly MapEntry[]) => items.map((entry) => entry.restaurant.name).sort();
+const listedNames = async (page: Page) =>
+  (await list(page).locator("li span.font-extrabold.truncate").allTextContents()).sort();
+/** El nombre del marcador empieza con el nombre del local y sigue con ", ". */
+const markerNames = async (page: Page) =>
+  (await markers(page).evaluateAll((items) => items.map((item) => item.getAttribute("aria-label") ?? "")))
+    .map((label) => label.replace(/, (nota .*|sin calificaciones)$/, ""))
+    .sort();
+
+async function openMap(page: Page) {
+  await page.goto("/mapa");
+  await expect(markers(page)).toHaveCount(placed().length, { timeout: 20_000 });
+}
+
+async function openSheetFromList(page: Page, name: string) {
+  await list(page)
+    .getByRole("button")
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .click();
+  await expect(sheet(page).getByRole("heading", { name, exact: true })).toBeVisible();
+}
+
+async function locateAt(context: BrowserContext, { latitude, longitude }: Coordinates) {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude, longitude });
+}
+
+/** Haversine propio de la prueba: el orden esperado no sale del código que se prueba. */
+function meters(a: Coordinates, b: Coordinates) {
+  const rad = (value: number) => (value * Math.PI) / 180;
+  const h =
+    Math.sin(rad(b.latitude - a.latitude) / 2) ** 2 +
+    Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(rad(b.longitude - a.longitude) / 2) ** 2;
+  return 12_742_000 * Math.asin(Math.sqrt(h));
+}
+
+/** "a 350 m" o "a 1,2 km" a metros. */
+function parseDistance(text: string) {
+  const [, value, unit] = /a ([\d,]+) (m|km)$/.exec(text.trim()) ?? [];
+  if (!value) throw new Error(`Distancia ilegible: ${text}`);
+  return Number(value.replace(",", ".")) * (unit === "km" ? 1000 : 1);
+}
+
+test.describe("marcadores (US1)", () => {
+  test("la pestaña Mapa muestra un marcador por cada local activo con ubicación", async ({ page }) => {
+    await page.goto("/");
+    // Con peticiones interceptadas, `next dev` muestra un aviso "Cache disabled" que tapa la pestaña.
+    await page.addStyleTag({ content: "nextjs-portal { display: none }" });
+    await page.getByRole("navigation", { name: "Secciones de ComiDeli" }).getByRole("link", { name: "Mapa" }).click();
+    await expect(page).toHaveURL("/mapa");
+    await expect(markers(page)).toHaveCount(placed().length, { timeout: 20_000 });
+
+    expect(await markerNames(page)).toEqual(namesOf(placed()));
+    expect(await listedNames(page)).toEqual(namesOf(entries));
+    await expect(page.getByRole("link", { name: "OpenStreetMap" })).toBeVisible();
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Mapa/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("controles y marcadores miden al menos 44px", async ({ page }) => {
+    await openMap(page);
+    const small = await page
+      .locator("[role=group] button, [role=switch], .maplibregl-marker button, .maplibregl-ctrl-group button, #lista button")
+      .or(nearMe(page))
+      .evaluateAll((elements) =>
+        elements
+          .map((element) => {
+            const box = element.getBoundingClientRect();
+            return { name: element.getAttribute("aria-label") ?? element.textContent, w: box.width, h: box.height };
+          })
+          .filter((box) => box.w < 44 || box.h < 44),
+      );
+    expect(small).toEqual([]);
+  });
+});
+
+test.describe("filtros (US3)", () => {
+  test("cada comida y «Solo en el ranking» filtran marcadores y lista sin recargar", async ({ page }) => {
+    await openMap(page);
+    await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+    await expect(filters(page).getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
+    await expect(onlyRanked(page)).toHaveAttribute("aria-checked", "false");
+
+    for (const ranked of [false, true]) {
+      if (ranked) await onlyRanked(page).click();
+      for (const category of ["all", ...FOOD_CATEGORIES] as const) {
+        const name = category === "all" ? "Todos" : CATEGORY_TEXT[category].name;
+        await filters(page).getByRole("button", { name }).click();
+        const expected = entries.filter(
+          (entry) =>
+            (category === "all" || entry.restaurant.category === category) &&
+            (!ranked || entry.score.status === "ranked"),
+        );
+        await expect(markers(page)).toHaveCount(expected.filter((entry) => entry.location).length);
+        expect(await markerNames(page)).toEqual(namesOf(expected.filter((entry) => entry.location)));
+        // Sin resultados el aviso reemplaza a la lista.
+        await expect(list(page).locator("li")).toHaveCount(expected.length);
+        expect(await listedNames(page)).toEqual(namesOf(expected));
+      }
+    }
+    expect(await page.evaluate(() => "sameDocument" in window)).toBe(true);
+    expect(await geoCalls(page)).toBe(0);
+  });
+
+  test("una combinación sin resultados lo dice y deja quitar los filtros", async ({ page }) => {
+    const empty = FOOD_CATEGORIES.find(
+      (category) => !entries.some((e) => e.restaurant.category === category && e.score.status === "ranked"),
+    );
+    test.skip(!empty, "Con los datos actuales toda comida tiene algún local en el ranking.");
+    await openMap(page);
+    await filters(page).getByRole("button", { name: CATEGORY_TEXT[empty!].name }).click();
+    await onlyRanked(page).click();
+
+    await expect(list(page).getByText("Ningún local cumple esos filtros.")).toBeVisible();
+    await expect(markers(page)).toHaveCount(0);
+    await list(page).getByRole("button", { name: "Quitar filtros" }).click();
+    await expect(markers(page)).toHaveCount(placed().length);
+    await expect(onlyRanked(page)).toHaveAttribute("aria-checked", "false");
+  });
+});
+
+/** Compara la ficha con la tarjeta del ranking de su comida y revisa sus enlaces. */
+async function checkSheet(page: Page, entry: MapEntry) {
+  const { restaurant, score } = entry;
+  const { status } = score;
+
+  await page.goto(rankingHref(restaurant.category));
+  const card = page
+    .locator("#locales article")
+    .filter({ visible: true })
+    .filter({ has: page.getByRole("heading", { name: restaurant.name, exact: true }) });
+  const homeScore = await card.getByTestId("restaurant-score").locator("p.sr-only").textContent();
+
+  await openMap(page);
+  await openSheetFromList(page, restaurant.name);
+  const dialog = sheet(page);
+
+  if (status === "unrated") {
+    await expect(dialog.getByText("Sin calificaciones todavía")).toBeVisible();
+    await expect(dialog.getByTestId("restaurant-score")).toHaveCount(0);
+  } else {
+    await expect(dialog.getByTestId("restaurant-score").locator("p.sr-only")).toHaveText(homeScore ?? "");
+  }
+  if (status === "ranked") {
+    await expect(dialog.getByText(`Puesto #${score.position} en`)).toBeVisible();
+  }
+  if (status === "voting") {
+    await expect(dialog.getByText(/^Faltan? \d+ calificaci(ón|ones) para entrar al ranking$/)).toBeVisible();
+  }
+
+  await expect(dialog.getByRole("link", { name: `Calificar ${restaurant.name}` })).toHaveAttribute(
+    "href",
+    `/calificar/${restaurant.slug}`,
+  );
+  await expect(dialog.getByRole("link", { name: `Ver ${restaurant.name}` })).toHaveAttribute(
+    "href",
+    restaurantHref(restaurant),
+  );
+  const directions = dialog.getByRole("link", { name: "Cómo llegar" });
+  await expect(directions).toHaveAttribute(
+    "href",
+    restaurant.mapsUrl ??
+      `https://www.google.com/maps/dir/?api=1&destination=${entry.location!.latitude},${entry.location!.longitude}`,
+  );
+  await expect(directions).toHaveAttribute("target", "_blank");
+
+  await dialog.getByRole("button", { name: "Cerrar ficha" }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
+test.describe("ficha (US2)", () => {
+  for (const status of ["voting", "unrated"] as const) {
+    test(`local ${status}: nota como en la portada y enlaces correctos`, async ({ page }) => {
+      const entry = placed().find((item) => item.score.status === status);
+      test.skip(!entry, `La base no tiene ningún local ${status}.`);
+      await checkSheet(page, entry!);
+    });
+  }
+
+  test("con teclado: Enter en un marcador abre la ficha, Escape la cierra y Ver lleva al perfil", async ({ page }) => {
+    const { restaurant } = placed()[0]!;
+    await openMap(page);
+    const marker = markers(page).and(page.locator(`[aria-label^="${restaurant.name}, "]`));
+    await marker.focus();
+    await page.keyboard.press("Enter");
+    await expect(sheet(page).getByRole("heading", { name: restaurant.name })).toBeVisible();
+    await expect(marker).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(marker).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await sheet(page).getByRole("link", { name: `Ver ${restaurant.name}` }).click();
+    await expect(page).toHaveURL(restaurantHref(restaurant));
+  });
+
+  test("tocar con el dedo un marcador abre su ficha", async ({ page }) => {
+    await openMap(page);
+    // Un marcador que no esté tapado por otro, la leyenda ni los controles.
+    const label = await markers(page).evaluateAll((items) =>
+      items
+        .find((item) => {
+          const box = item.getBoundingClientRect();
+          return item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        })
+        ?.getAttribute("aria-label"),
+    );
+    expect(label).toBeTruthy();
+    await page.getByRole("button", { name: label!, exact: true }).tap();
+    await expect(sheet(page)).toBeVisible();
+  });
+});
+
+test.describe("Cerca de mí (US4)", () => {
+  test("no pide la ubicación hasta tocar el botón", async ({ page, context }) => {
+    await locateAt(context, NEAR_POINT);
+    await openMap(page);
+    await filters(page).getByRole("button", { name: "Pizzas" }).click();
+    await openSheetFromList(page, placed().find((e) => e.restaurant.category === "pizza")!.restaurant.name);
+    expect(await geoCalls(page)).toBe(0);
+    await expect(page.getByRole("img", { name: "Tu ubicación" })).toHaveCount(0);
+
+    await nearMe(page).click();
+    await expect(page.getByRole("img", { name: "Tu ubicación" })).toBeAttached();
+    expect(await geoCalls(page)).toBe(1);
+  });
+
+  test("ordena por distancia, respeta el filtro y abre la ficha desde una fila", async ({ page, context }) => {
+    await locateAt(context, NEAR_POINT);
+    await openMap(page);
+    const sent: string[] = [];
+    page.on("request", (request) => sent.push(`${request.url()} ${request.postData() ?? ""}`));
+    await nearMe(page).click();
+    await expect(list(page).getByRole("heading", { name: "Del más cercano al más lejano" })).toBeVisible();
+
+    const expectList = async (items: MapEntry[]) => {
+      const expected = items
+        .filter((entry) => entry.location)
+        .map((entry) => ({ name: entry.restaurant.name, distance: meters(NEAR_POINT, entry.location!) }))
+        .sort((a, b) => a.distance - b.distance || a.name.localeCompare(b.name, "es"));
+      const rows = list(page).locator("li");
+      await expect(rows).toHaveCount(items.length);
+      await expect(rows.locator("span.truncate.font-extrabold")).toHaveText(
+        [...expected.map((e) => e.name), ...items.filter((e) => !e.location).map((e) => e.restaurant.name)],
+      );
+      const distances = await rows.locator("span.tabular-nums").allTextContents();
+      for (const [index, text] of distances.entries()) {
+        // La pantalla redondea: a 10 m, a 100 m (km con un decimal) o a 1 km.
+        const real = expected[index]!.distance;
+        const tolerance = real < 1000 ? 5 : real < 10_000 ? 51 : 501;
+        expect(Math.abs(parseDistance(text) - real)).toBeLessThanOrEqual(tolerance);
+      }
+    };
+    await expectList(entries);
+    await filters(page).getByRole("button", { name: "Hamburguesas" }).click();
+    await expectList(entries.filter((entry) => entry.restaurant.category === "burger"));
+
+    const firstName = (await list(page).locator("li span.truncate.font-extrabold").first().textContent())!;
+    await openSheetFromList(page, firstName);
+    await expect(sheet(page).getByText(/· a [\d,]+ (m|km)/)).toBeVisible();
+    await expect(sheet(page)).toBeInViewport();
+
+    // La ubicación no sale del dispositivo: ni en peticiones, URL, almacenamiento ni cookies.
+    const stored = await page.evaluate(() =>
+      JSON.stringify([location.href, { ...localStorage }, { ...sessionStorage }, document.cookie]),
+    );
+    for (const secret of [String(NEAR_POINT.latitude), String(NEAR_POINT.longitude)]) {
+      expect(stored).not.toContain(secret);
+      expect(sent.filter((request) => request.includes(secret))).toEqual([]);
+    }
+  });
+
+  test("lejos de Cochabamba avisa y deja volver a la ciudad", async ({ page, context }) => {
+    await locateAt(context, LA_PAZ);
+    await openMap(page);
+    await nearMe(page).click();
+    await expect(page.getByText("Estás fuera de Cochabamba.", { exact: false })).toBeVisible();
+    await expect(list(page).locator("li span.tabular-nums").first()).toHaveText(/a \d+ km/);
+    await page.getByRole("button", { name: "Volver a Cochabamba" }).click();
+    await expect(markers(page).first()).toBeInViewport();
+  });
+
+  test("con el permiso denegado lo explica y el mapa sigue funcionando", async ({ page }) => {
+    // Sin grantPermissions, Chromium responde que el permiso está denegado.
+    await openMap(page);
+    await nearMe(page).click();
+    await expect(page.getByRole("alert").filter({ hasText: "No diste permiso de ubicación." })).toBeVisible();
+    await expect(nearMe(page)).toBeEnabled();
+    await expect(list(page).getByRole("heading", { name: "Todos los locales" })).toBeVisible();
+    await filters(page).getByRole("button", { name: "Pizzas" }).click();
+    await expect(markers(page)).toHaveCount(placed().filter((e) => e.restaurant.category === "pizza").length);
+  });
+
+  test("sin señal de ubicación lo explica", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator.geolocation, "getCurrentPosition", {
+        value: (_ok: PositionCallback, fail: PositionErrorCallback) =>
+          fail({ code: 2, PERMISSION_DENIED: 1 } as GeolocationPositionError),
+      });
+    });
+    await openMap(page);
+    await nearMe(page).click();
+    await expect(page.getByRole("alert").filter({ hasText: "No pudimos saber dónde estás." })).toBeVisible();
+  });
+});
+
+test.describe("el mapa no carga (FR-012)", () => {
+  const failure = (page: Page) => page.getByRole("alert").filter({ hasText: "No pudimos cargar el mapa." });
+
+  test("estilo bloqueado: aviso, lista con enlaces, filtros y reintento", async ({ page }) => {
+    await page.route(TILES_HOST, (route) => route.abort());
+    await page.goto("/mapa");
+    await expect(failure(page)).toBeVisible({ timeout: 20_000 });
+    await expect(list(page).getByRole("link")).toHaveCount(entries.length);
+    for (const { restaurant } of entries) {
+      await expect(list(page).locator(`a[href="${restaurantHref(restaurant)}"]`)).toHaveCount(1);
+    }
+    await filters(page).getByRole("button", { name: "Pizzas" }).click();
+    await expect(list(page).getByRole("link")).toHaveCount(
+      entries.filter((e) => e.restaurant.category === "pizza").length,
+    );
+
+    await page.route(TILES_HOST, (route) => route.fulfill({ json: STUB_STYLE }));
+    await page.getByRole("button", { name: "Cargar el mapa otra vez" }).click();
+    await expect(markers(page)).toHaveCount(placed().filter((e) => e.restaurant.category === "pizza").length, {
+      timeout: 20_000,
+    });
+    await expect(failure(page)).toHaveCount(0);
+  });
+
+  test("teselas bloqueadas (el estilo sí llega): aviso y lista", async ({ page }) => {
+    await page.route(TILES_HOST, (route) =>
+      route.request().url().endsWith("/styles/positron")
+        ? route.fulfill({
+            json: {
+              version: 8,
+              sources: { base: { type: "vector", tiles: ["https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf"] } },
+              layers: [
+                ...STUB_STYLE.layers,
+                { id: "water", type: "fill", source: "base", "source-layer": "water" },
+              ],
+            },
+          })
+        : route.abort(),
+    );
+    await page.goto("/mapa");
+    await expect(list(page).locator("li")).toHaveCount(entries.length);
+    await expect(failure(page)).toBeVisible({ timeout: 20_000 });
+  });
+});
+
+// Va al final: deja un local en el ranking hasta que la limpieza global borra los usuarios e2e-.
+test.describe("local en el ranking (US2 y US3)", () => {
+  test("con la décima calificación muestra puesto, nota como en la portada y entra al filtro", async ({ page, browser }) => {
+    test.setTimeout(90_000);
+    const target = placed()
+      .filter((entry) => entry.restaurant.category === "pizza" && entry.score.status !== "ranked")
+      .at(-1)!;
+    const { restaurant } = target;
+
+    // Los votos previos van directo a la base; el último se envía por la pantalla, que refresca la caché.
+    for (let count = target.score.voteCount; count < MIN_VOTES_FOR_RANKING - 1; count += 1) {
+      const user = await createPasswordUser({ username: e2eUsername(), email: e2eEmail() });
+      await db.insert(ratings).values({
+        userId: user.id,
+        restaurantId: restaurant.id,
+        flavorScore: 8,
+        portionScore: 8,
+        serviceScore: 8,
+        placeScore: 8,
+      });
+    }
+    const voter = await browser.newContext();
+    await useOwnClientIp(voter);
+    const voterPage = await voter.newPage();
+    await signedInUser(voterPage);
+    await voterPage.goto(`/calificar/${restaurant.slug}`);
+    await submitRating(voterPage, restaurant.category, { comment: false });
+    await voter.close();
+
+    entries = await listMap();
+    const ranked = entries.find((entry) => entry.restaurant.id === restaurant.id)!;
+    expect(ranked.score.status).toBe("ranked");
+    await checkSheet(page, ranked);
+
+    await onlyRanked(page).click();
+    const inRanking = entries.filter((entry) => entry.score.status === "ranked");
+    await expect(markers(page)).toHaveCount(inRanking.filter((entry) => entry.location).length);
+    expect(await listedNames(page)).toEqual(namesOf(inRanking));
+  });
+});
