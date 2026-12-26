@@ -10,7 +10,7 @@ import { MapCanvas, type MapFocus, type MapPadding } from "./map-canvas";
 import { framingPoints } from "./map-cluster";
 import { MapFiltersBar, NearMeButton } from "./map-filters";
 import { MapLegend, MapMarkerContent, markerLabel } from "./map-marker";
-import { DETAIL_HEIGHT, PANEL_CSS, panelHeight, type PanelStep } from "./map-panel";
+import { DETAIL_HEIGHT, PANEL_CSS, panelHeight, SIDE_QUERY, type PanelStep } from "./map-panel";
 import { filterRestaurants, hasFilters, listRestaurants, NO_FILTERS, type MapFilters, type MapRestaurant } from "./map-state";
 import { MAP_TEXT } from "./messages";
 import { PanelHandle } from "./panel-handle";
@@ -19,11 +19,14 @@ import { RestaurantSheet } from "./restaurant-sheet";
 
 type LocationError = "denied" | "unavailable" | "unsupported";
 
-/** Márgenes libres al encuadrar: en celular, arriba flotan los filtros y abajo está el panel. */
-const PHONE_SIDES = { top: 140, left: 36, right: 36 };
-/** Encima del panel van los créditos y el botón "Cerca de mí"; encima de la ficha, solo los créditos. */
-const ABOVE_PANEL = 94;
-const ABOVE_DETAIL = 40;
+/** Aire entre un marcador y lo que flota: medio marcador más su nota. */
+const CLEARANCE = 30;
+/** Separación entre los botones flotantes y el borde del panel (ahí van los créditos). */
+const CREDITS_HEIGHT = 28;
+/** A los lados: el zoom ocupa la derecha. */
+const PHONE_SIDES = { left: 32, right: 60 };
+/** En horizontal, arriba del mapa solo va el aviso de privacidad. */
+const SIDE_TOP = 72;
 const DESKTOP_PADDING: MapPadding = { top: 56, bottom: 72, left: 56, right: 72 };
 /** La ficha en computadora tapa la parte baja del mapa. */
 const DESKTOP_DETAIL_PADDING: MapPadding = { ...DESKTOP_PADDING, bottom: 260 };
@@ -48,6 +51,8 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
   const [groupIds, setGroupIds] = useState<readonly string[] | null>(null);
   const [step, setStep] = useState<PanelStep>("low");
   const stageRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
 
@@ -169,11 +174,15 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
     </div>
   );
 
+  // Se mide lo que de verdad flota: los avisos, la leyenda y los botones cambian de alto.
   const getPadding = (): MapPadding => {
     if (window.matchMedia("(min-width: 1024px)").matches) return selected ? DESKTOP_DETAIL_PADDING : DESKTOP_PADDING;
-    const stageHeight = stageRef.current?.clientHeight ?? 0;
-    const bottom = selected ? DETAIL_HEIGHT + ABOVE_DETAIL : panelHeight(step, stageHeight) + ABOVE_PANEL;
-    return { ...PHONE_SIDES, bottom };
+    const actions = actionsRef.current?.offsetHeight ?? 0;
+    const floating = CREDITS_HEIGHT + (selected ? 0 : actions) + CLEARANCE;
+    if (window.matchMedia(SIDE_QUERY).matches) return { ...PHONE_SIDES, top: SIDE_TOP, bottom: floating };
+    // El panel puede estar animándose: cuenta el alto al que va, no el que tiene.
+    const panel = selected ? DETAIL_HEIGHT : panelHeight(step, stageRef.current?.clientHeight ?? 0);
+    return { ...PHONE_SIDES, top: (controlsRef.current?.offsetHeight ?? 0) + CLEARANCE, bottom: panel + floating };
   };
 
   const backToCity = () => {
@@ -198,13 +207,14 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
         style={{ "--panel-h": panelCss } as CSSProperties}
         className={cn(
           "group/stage relative lg:contents",
-          floating && "h-[calc(100dvh-var(--header-h)-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] overflow-clip md:h-[calc(100dvh-var(--header-h))]",
+          floating && "h-[calc(100dvh-var(--header-h)-4.5rem-env(safe-area-inset-bottom))] min-h-[20rem] overflow-clip md:h-[calc(100dvh-var(--header-h))] side:min-h-[13rem]",
         )}
       >
         <div
+          ref={controlsRef}
           className={cn(
             "flex flex-col gap-1.5 lg:col-start-1 lg:row-start-1 lg:gap-2 lg:pt-4",
-            floating ? "pointer-events-none absolute inset-x-0 top-0 z-10 p-2 sm:max-w-md lg:pointer-events-auto lg:static lg:max-w-none lg:p-0 lg:pt-4" : "px-4 pb-2 pt-3 sm:px-8 lg:px-0",
+            floating ? "pointer-events-none absolute inset-x-0 top-0 z-10 p-2 sm:max-w-md lg:pointer-events-auto lg:static lg:max-w-none lg:p-0 lg:pt-4 side:pointer-events-auto side:right-auto side:h-28 side:w-[19rem] side:bg-cream side:p-1.5" : "px-4 pb-2 pt-3 sm:px-8 lg:px-0",
           )}
         >
           <div className={cn("items-baseline justify-between gap-3 lg:flex", floating ? "sr-only lg:not-sr-only" : "flex")}>
@@ -212,20 +222,23 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
             <p aria-live="polite" className={cn("shrink-0 text-xs font-bold text-ink-muted", floating && "max-lg:hidden")}>{count}</p>
           </div>
           <MapFiltersBar filters={filters} onChange={changeFilters}>
-            <NearMeButton onClick={findMe} locating={locating} className={cn("ml-auto", floating && "max-lg:hidden")} />
+            <NearMeButton onClick={findMe} locating={locating} className={cn("ml-auto", floating && "max-lg:hidden side:inline-flex")} />
           </MapFiltersBar>
+          {/* En horizontal los avisos van sobre el mapa, al lado de los filtros. */}
+          <div className={cn("contents", floating && "side:absolute side:left-[calc(100%+0.5rem)] side:top-12 side:flex side:w-64 side:flex-col side:gap-1.5")}>
           {/* mr-14: en celular deja libre la columna del zoom. */}
           {locationError ? (
-            <p role="alert" className={cn("pointer-events-auto rounded-xl border border-line-strong bg-brand-soft px-3 py-2 text-[13px] font-semibold text-ink shadow-soft", floating && "max-lg:mr-14")}>
+            <p role="alert" className={cn("pointer-events-auto rounded-xl border border-line-strong bg-brand-soft px-3 py-2 text-[13px] font-semibold text-ink shadow-soft", floating && "max-lg:mr-14 side:mr-0")}>
               {MAP_TEXT[locationError]}
             </p>
           ) : null}
           {userLocation && !isInCochabamba(userLocation) ? (
-            <p role="status" className={cn("pointer-events-auto rounded-xl border border-line bg-white px-3 py-2 text-[13px] font-semibold shadow-soft", floating && "max-lg:mr-14")}>{MAP_TEXT.outside}</p>
+            <p role="status" className={cn("pointer-events-auto rounded-xl border border-line bg-white px-3 py-2 text-[13px] font-semibold shadow-soft", floating && "max-lg:mr-14 side:mr-0")}>{MAP_TEXT.outside}</p>
           ) : null}
           {/* Sin resultados, el aviso ocupa el lugar de la leyenda. */}
-          {floating && visible.length === 0 ? <div className="pointer-events-auto mr-14 lg:hidden">{emptyNotice}</div> : null}
-          {mapFailed || detail || step !== "low" || userLocation || locationError || visible.length === 0 ? null : <MapLegend className="lg:hidden" />}
+          {floating && visible.length === 0 ? <div className="pointer-events-auto mr-14 lg:hidden side:mr-0">{emptyNotice}</div> : null}
+          {mapFailed || detail || step !== "low" || userLocation || locationError || visible.length === 0 ? null : <MapLegend className="lg:hidden side:hidden [@media(max-height:699px)]:hidden" />}
+          </div>
         </div>
 
         {mapFailed ? (
@@ -237,7 +250,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
           </div>
         ) : (
           <>
-            <div className="absolute inset-0 overflow-hidden lg:relative lg:inset-auto lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:my-4 lg:rounded-2xl lg:border lg:border-line">
+            <div className="absolute inset-0 overflow-hidden side:left-[19rem] side:[--panel-h:0px] lg:relative lg:inset-auto lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:my-4 lg:rounded-2xl lg:border lg:border-line">
               <MapCanvas
                 markers={markers}
                 selectedId={selected?.slug ?? null}
@@ -253,17 +266,18 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
                 }}
                 // En celular los créditos suben con el panel y el zoom baja para no quedar bajo los filtros.
                 className={cn(
-                  "max-lg:[&_.maplibregl-ctrl-bottom-right]:bottom-(--panel-h)! max-lg:[&_.maplibregl-ctrl-top-right]:top-28!",
-                  tall && "max-lg:[&_.maplibregl-ctrl-top-right]:hidden",
+                  "max-lg:[&_.maplibregl-ctrl-bottom-right]:bottom-(--panel-h)! max-lg:[&_.maplibregl-ctrl-top-right]:top-28! side:[&_.maplibregl-ctrl-top-right]:top-0!",
+                  tall && "max-lg:[&_.maplibregl-ctrl-top-right]:hidden side:[&_.maplibregl-ctrl-top-right]:block",
                 )}
               />
               {selected ? null : <MapLegend className="absolute left-2 top-2 max-lg:hidden" />}
               {visible.length === 0 ? <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 max-lg:hidden">{emptyNotice}</div> : null}
             </div>
             <div
+              ref={actionsRef}
               className={cn(
-                "pointer-events-none absolute inset-x-0 bottom-[calc(var(--panel-h)+1.75rem)] z-10 flex items-end justify-between gap-2 px-2 lg:static lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mb-13 lg:self-end lg:justify-self-start",
-                (detail || tall) && "max-lg:invisible",
+                "pointer-events-none absolute inset-x-0 bottom-[calc(var(--panel-h)+1.75rem)] z-10 flex items-end justify-between gap-2 px-2 lg:static lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mb-13 lg:self-end lg:justify-self-start side:left-[19rem] side:[--panel-h:0px]",
+                (detail || tall) && "max-lg:invisible side:visible",
               )}
             >
               {userLocation ? (
@@ -271,7 +285,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
                   {MAP_TEXT.backToCity}
                 </button>
               ) : null}
-              <NearMeButton onClick={findMe} locating={locating} className="ml-auto shadow-card-hover lg:hidden" />
+              <NearMeButton onClick={findMe} locating={locating} className="ml-auto shadow-card-hover lg:hidden side:hidden" />
             </div>
           </>
         )}
@@ -280,13 +294,13 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
           className={cn(
             "lg:contents",
             floating &&
-              "absolute inset-x-0 bottom-0 z-20 flex h-(--panel-h) flex-col rounded-t-2xl border-t border-line bg-cream shadow-[0_-6px_20px_rgb(27_25_23/0.14)] transition-[height] duration-200 group-data-dragging/stage:transition-none motion-reduce:transition-none",
+              "absolute inset-x-0 bottom-0 z-20 flex h-(--panel-h) flex-col rounded-t-2xl border-t border-line bg-cream shadow-[0_-6px_20px_rgb(27_25_23/0.14)] transition-[height] duration-200 group-data-dragging/stage:transition-none motion-reduce:transition-none side:top-28 side:right-auto side:h-auto side:w-[19rem] side:rounded-none side:border-t-0 side:border-r side:shadow-none",
           )}
         >
           {/* Al abrir la ficha la lista solo se oculta: al cerrarla sigue donde estaba. */}
           <div className={cn("contents", detail && "max-lg:invisible")}>
             {floating ? <PanelHandle step={step} onStep={setStep} stageRef={stageRef} count={count} detail={userLocation ? MAP_TEXT.nearest : null} /> : null}
-            <p id="map-privacy" className="px-3 pb-1.5 text-center text-[11px] leading-tight text-ink-muted lg:col-start-1 lg:row-start-2 lg:px-0 lg:pb-2 lg:pt-2 lg:text-right lg:text-xs">
+            <p id="map-privacy" className={cn("px-3 pb-1.5 text-center text-[11px] leading-tight text-ink-muted", floating && "side:absolute side:-top-[6.5rem] side:left-[calc(100%+0.5rem)] side:w-48 side:rounded-lg side:bg-white/90 side:px-2 side:py-1 side:text-left side:shadow-soft", "lg:col-start-1 lg:row-start-2 lg:px-0 lg:pb-2 lg:pt-2 lg:text-right lg:text-xs")}>
               {MAP_TEXT.privacy}
             </p>
             <section
@@ -294,7 +308,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
               aria-labelledby="map-list-title"
               className={cn(
                 "space-y-3 px-3 lg:col-start-1 lg:row-start-3 lg:min-h-0 lg:overflow-y-auto lg:px-0 lg:pt-1 lg:pr-1 lg:pb-4",
-                floating ? "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3 md:mx-auto md:w-full md:max-w-xl lg:mx-0 lg:max-w-none" : "px-4 pb-8 pt-3 sm:px-8",
+                floating ? "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3 side:pt-1 md:mx-auto md:w-full md:max-w-xl lg:mx-0 lg:max-w-none" : "px-4 pb-8 pt-3 sm:px-8",
               )}
             >
               {visible.length === 0 ? (
@@ -318,7 +332,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
             </section>
           </div>
           {detail ? (
-            <div className="absolute inset-0 overflow-y-auto rounded-t-2xl md:mx-auto md:max-w-xl lg:static lg:z-10 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mb-13 lg:ml-2 lg:w-[22rem] lg:self-end lg:justify-self-start lg:overflow-visible">
+            <div className="absolute inset-0 overflow-y-auto rounded-t-2xl md:mx-auto md:max-w-xl side:-top-28 side:rounded-none side:bg-cream lg:static lg:z-10 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mb-13 lg:ml-2 lg:w-[22rem] lg:self-end lg:justify-self-start lg:overflow-visible">
               {selected ? <RestaurantSheet restaurant={selected} onClose={close} /> : <GroupChooser restaurants={group} onSelect={showOnMap} onClose={close} />}
             </div>
           ) : null}

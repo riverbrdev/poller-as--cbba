@@ -58,7 +58,7 @@ const MAX_FRAME_ZOOM = 15.5;
 const GROUP_RADIUS = 44;
 const GROUP_Z_INDEX = 4;
 /** Alto de mapa que siempre queda libre, aunque lo que flota pida más. */
-const MIN_FREE_HEIGHT = 150;
+const MIN_FREE_HEIGHT = 60;
 /** Tiempo sin que llegue nada, con la pestaña a la vista, para dar el mapa por caído. */
 const LOAD_TIMEOUT_MS = 15_000;
 const SELECTED_Z_INDEX = 100;

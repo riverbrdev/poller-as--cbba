@@ -323,6 +323,40 @@ test.describe("panel de la lista en celular", () => {
   });
 });
 
+test.describe("alto del mapa en celular", () => {
+  const mapBox = async (page: Page) => (await page.locator(".maplibregl-map").boundingBox())!;
+  const tabsTop = async (page: Page) =>
+    (await page.getByRole("navigation", { name: "Secciones de ComiDeli" }).boundingBox())!.y;
+
+  test("llena el alto entre el header y las pestañas, y «Cerca de mí» no lo achica", async ({ page, context }) => {
+    await locateAt(context, NEAR_POINT);
+    await openMap(page);
+    const before = await mapBox(page);
+    const header = (await page.locator(".site-header").boundingBox())!;
+    expect(Math.abs(before.y - (header.y + header.height))).toBeLessThanOrEqual(2);
+    expect(Math.abs(before.y + before.height - (await tabsTop(page)))).toBeLessThanOrEqual(2);
+
+    await nearMe(page).click();
+    await expect(page.getByRole("img", { name: "Tu ubicación" })).toBeAttached();
+    expect(await mapBox(page)).toEqual(before);
+  });
+
+  test("en horizontal el mapa y la lista se ven sin desplazar la página", async ({ page }) => {
+    await page.setViewportSize({ width: 667, height: 375 });
+    await openMap(page);
+    const map = await mapBox(page);
+    const bottom = await tabsTop(page);
+    expect(map.y + map.height).toBeLessThanOrEqual(bottom + 1);
+
+    const rows = list(page).locator("li");
+    expect((await rows.first().boundingBox())!.y).toBeLessThan(bottom - 44);
+    // La lista va al costado del mapa, no debajo.
+    expect((await rows.first().boundingBox())!.x).toBeLessThan(map.x);
+    await expect(nearMe(page)).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+});
+
 test.describe("grupos", () => {
   test("tocar un grupo acerca el mapa; los que no se separan se eligen de una lista", async ({ page }) => {
     await openMap(page);

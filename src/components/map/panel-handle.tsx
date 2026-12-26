@@ -80,7 +80,7 @@ export function PanelHandle({ step, onStep, stageRef, count, detail }: PanelHand
       // El arrastre termina en un "click" que no debe cambiar otra vez la altura.
       onClick={(event) => (dragged.current && event.detail > 0 ? (dragged.current = false) : onStep(next))}
       onKeyDown={onKeyDown}
-      className="flex min-h-12 w-full shrink-0 cursor-grab touch-none flex-col items-center justify-center gap-1 rounded-t-2xl px-3 focus-visible:-outline-offset-2 active:cursor-grabbing lg:hidden"
+      className="flex min-h-12 w-full shrink-0 cursor-grab touch-none flex-col items-center justify-center gap-1 rounded-t-2xl px-3 focus-visible:-outline-offset-2 active:cursor-grabbing lg:hidden side:hidden"
     >
       <span aria-hidden="true" className="h-1 w-10 rounded-full bg-line-strong" />
       <span className="flex items-center gap-1.5 text-sm font-extrabold text-ink">

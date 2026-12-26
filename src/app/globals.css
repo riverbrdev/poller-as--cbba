@@ -3,6 +3,12 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Celular en horizontal (/mapa): la lista va al costado. Misma condición que SIDE_QUERY en map-panel.ts. */
+@custom-variant side {
+  @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 1023.98px) {
+    @slot;
+  }
+}
 
 /* Trazo que se dibuja una vez (subrayado del título). El path usa pathLength="1".
    Arranca cuando el texto del hero ya terminó de entrar (0,7 s), para que se vea el dibujo. */

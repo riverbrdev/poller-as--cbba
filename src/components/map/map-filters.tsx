@@ -26,7 +26,7 @@ export function MapFiltersBar({ filters, onChange, children }: MapFiltersBarProp
             aria-pressed={filters.category === category}
             onClick={() => onChange({ ...filters, category })}
             className={cn(
-              "min-h-11 flex-auto cursor-pointer rounded-xl px-2 text-sm font-bold transition-colors",
+              "min-h-11 flex-auto cursor-pointer rounded-xl px-2 text-sm font-bold transition-colors side:px-1 side:text-[13px]",
               filters.category === category ? "bg-brand-dark text-white" : "text-ink-muted hover:bg-brand-soft hover:text-brand-ink",
             )}
           >

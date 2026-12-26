@@ -2,6 +2,9 @@
  * Alturas del panel inferior en celular. Las cadenas CSS y `panelHeight` describen lo mismo:
  * el CSS dibuja y los píxeles sirven para encuadrar el mapa y soltar el arrastre.
  */
+/** Celular en horizontal: la lista va al costado y el panel no cambia de alto. Ver `side:` en globals.css. */
+export const SIDE_QUERY = "(orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 1023.98px)";
+
 export const PANEL_STEPS = ["low", "mid", "high"] as const;
 
 export type PanelStep = (typeof PANEL_STEPS)[number];
