@@ -34,6 +34,10 @@ import { createRegisterWithPassword } from "@/application/user/register-with-pas
 import { createSignInWithGoogle } from "@/application/user/sign-in-with-google";
 import { createGetAdminAccess } from "@/application/admin/get-admin-access";
 import { createPostSignInDestination } from "@/application/admin/post-sign-in-destination";
+import { createListRestaurantLocations } from "@/application/admin/list-restaurant-locations";
+import { createResolveLocationInput } from "@/application/admin/resolve-location-input";
+import { createSetRestaurantLocation } from "@/application/admin/set-restaurant-location";
+import { createGoogleShortLinkResolver } from "@/infrastructure/maps/google-short-link";
 import { parseAdminAllowlist } from "@/domain/user/admin";
 import { bcryptPasswordHasher } from "@/infrastructure/auth/bcrypt-password-hasher";
 import { createDb } from "@/infrastructure/db/client";
@@ -52,6 +56,7 @@ const restaurants = createDrizzleRestaurantRepository(db);
 const ratings = createDrizzleRatingRepository(db);
 const restaurantLocations = createDrizzleRestaurantLocationRepository(db);
 const reviews = createDrizzleReviewRepository(db);
+const mapsLinks = createGoogleShortLinkResolver();
 const helpfulVotes = createDrizzleHelpfulVoteRepository(db);
 const hasher = bcryptPasswordHasher;
 const versusVotes = createDrizzleVersusRepository(db);
@@ -95,6 +100,9 @@ export const useCases = {
   drawReplacementWinner: createDrawReplacementWinner({ raffle, getAdminAccess, now, randomInt: secureRandomInt }),
   markRaffleWinnerClaimed: createMarkRaffleWinnerClaimed({ raffle, getAdminAccess, now }),
   listRaffleWinners: createListRaffleWinners({ raffle, getAdminAccess, now }),
+  listRestaurantLocations: createListRestaurantLocations({ locations: restaurantLocations, getAdminAccess }),
+  resolveLocationInput: createResolveLocationInput({ links: mapsLinks, getAdminAccess }),
+  setRestaurantLocation: createSetRestaurantLocation({ locations: restaurantLocations, getAdminAccess }),
 };
 
 // Helper de petición: app/ lo toma de aquí porque no puede importar infrastructure/ directamente.

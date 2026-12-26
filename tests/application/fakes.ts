@@ -149,7 +149,23 @@ export function createFakeRestaurantRepository(records: RestaurantRecord[]): Res
 export function createFakeRestaurantLocationRepository(
   locations: RestaurantLocation[] = [],
 ): RestaurantLocationRepository {
-  return { listActive: async () => locations };
+  return {
+    listActive: async () => locations,
+    listAll: async () =>
+      locations.map(({ restaurantId, location }) => ({
+        restaurantId,
+        name: restaurantId,
+        slug: restaurantId,
+        zone: "Centro",
+        status: "active" as const,
+        location,
+      })),
+    update: async (restaurantId, location) => {
+      const current = locations.find((item) => item.restaurantId === restaurantId);
+      if (current) current.location = location;
+      return current !== undefined;
+    },
+  };
 }
 
 /** Reseña del fake: como la fila de la base, con el autor y los estados de moderación. */
