@@ -544,8 +544,9 @@ test.describe("revisión de accesibilidad y estado", () => {
   });
 
   test("«Cerca de mí» conserva el foco mientras busca", async ({ page }) => {
+    // defineProperty: la asignación directa falla porque beforeEach ya dejó la propiedad de solo lectura.
     await page.addInitScript(() => {
-      navigator.geolocation.getCurrentPosition = () => {};
+      Object.defineProperty(navigator.geolocation, "getCurrentPosition", { configurable: true, value: () => {} });
     });
     await openMap(page);
     await nearMe(page).focus();

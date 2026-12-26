@@ -207,7 +207,8 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
         style={{ "--panel-h": panelCss } as CSSProperties}
         className={cn(
           "group/stage relative lg:contents",
-          floating && "h-[calc(100dvh-var(--header-h)-4.5rem-env(safe-area-inset-bottom))] min-h-[20rem] overflow-clip md:h-[calc(100dvh-var(--header-h))] side:min-h-[13rem]",
+          // 4.0625rem = la barra de pestañas (borde 1px + py-1 + pestañas de min-h-14): 65px.
+          floating && "h-[calc(100dvh-var(--header-h)-4.0625rem-env(safe-area-inset-bottom))] min-h-[20rem] overflow-clip md:h-[calc(100dvh-var(--header-h))] side:min-h-[13rem]",
         )}
       >
         <div
