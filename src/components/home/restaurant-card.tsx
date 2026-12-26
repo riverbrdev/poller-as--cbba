@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { MapPin, SquarePen, UtensilsCrossed } from "lucide-react";
+import { PhotoImage } from "@/components/photo/photo-image";
 import { cn } from "@/components/lib/utils";
 import { restaurantHref } from "@/components/navigation/routes";
 import { buttonVariants } from "@/components/ui/button";
@@ -41,10 +41,10 @@ export function RestaurantCard({ restaurant }: RestaurantCardProps) {
         className="relative aspect-square w-[4.5rem] shrink-0 self-start overflow-hidden rounded-xl border border-line bg-photo-placeholder sm:w-40 xl:w-44"
       >
         {restaurant.photoUrl ? (
-          <Image
+          <PhotoImage
             src={restaurant.photoUrl}
             alt={CARD_TEXT.photoAlt(restaurant.name)}
-            fill
+           
             sizes="(min-width: 1280px) 11rem, (min-width: 640px) 10rem, 4.5rem"
             className="object-cover transition-[scale] duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />

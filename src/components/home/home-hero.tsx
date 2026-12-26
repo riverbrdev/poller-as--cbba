@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ListChecks } from "lucide-react";
+import { PhotoImage } from "@/components/photo/photo-image";
 import { cn } from "@/components/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { FoodAccessList, RouletteEntryLink, type FoodAccess } from "./food-access";
@@ -138,10 +138,10 @@ function LogoTile({ logo, featured, tabletHidden, style }: LogoTileProps) {
         aria-label={HERO_TEXT.rateLogo(logo.name)}
         className="relative block aspect-square overflow-hidden rounded-2xl border border-line bg-white shadow-card transition-[translate,box-shadow] duration-300 group-hover:-translate-y-0.5 group-hover:shadow-card-hover motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
       >
-        <Image
+        <PhotoImage
           src={logo.photoUrl}
           alt=""
-          fill
+         
           loading="eager"
           sizes={featured ? "(min-width: 1024px) 18rem, (min-width: 640px) 48vw, 62vw" : "(min-width: 1024px) 9rem, (min-width: 640px) 24vw, 30vw"}
           className="object-cover transition-[scale] duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
@@ -208,7 +208,7 @@ function VersusTile({ duel, style }: { duel: { left: HeroLogo; right: HeroLogo }
 function TileLogo({ logo, className }: { logo: HeroLogo; className: string }) {
   return (
     <span className={cn("relative block size-9 overflow-hidden rounded-full border-2 border-ink bg-white ring-2 ring-white/20 transition-transform duration-300 motion-reduce:transition-none sm:size-12", className)}>
-      <Image src={logo.photoUrl} alt="" fill sizes="3rem" className="object-cover" />
+      <PhotoImage src={logo.photoUrl} alt="" sizes="3rem" className="object-cover" />
     </span>
   );
 }
