@@ -417,6 +417,43 @@ test.describe("el mapa no carga (FR-012)", () => {
   });
 });
 
+test.describe("revisión de accesibilidad y estado", () => {
+  test("un filtro que saca al local elegido cierra la ficha y no la reabre; el apilado se conserva", async ({ page }) => {
+    await openMap(page);
+    const chicken = placed().find((entry) => entry.restaurant.category === "chicken")!;
+    await openSheetFromList(page, chicken.restaurant.name);
+
+    await filters(page).getByRole("button", { name: "Pizzas" }).click();
+    await filters(page).getByRole("button", { name: "Todos" }).click();
+    await expect(markers(page)).toHaveCount(placed().length);
+    await expect(sheet(page)).toHaveCount(0);
+
+    // Los marcadores que volvieron con el filtro siguen debajo de los que tienen nota.
+    const stack = await page.locator(".maplibregl-marker:has(button)").evaluateAll((items) =>
+      items.map((item) => ({
+        rated: / nota /.test(item.querySelector("button")!.getAttribute("aria-label")!),
+        z: Number((item as HTMLElement).style.zIndex),
+      })),
+    );
+    const top = Math.max(...stack.filter((pin) => !pin.rated).map((pin) => pin.z));
+    for (const pin of stack.filter((pin) => pin.rated)) expect(pin.z).toBeGreaterThan(top);
+    await expect(page.locator('.maplibregl-marker[aria-label="Map marker"]')).toHaveCount(0);
+  });
+
+  test("«Cerca de mí» conserva el foco mientras busca", async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = () => {};
+    });
+    await openMap(page);
+    await nearMe(page).focus();
+    await page.keyboard.press("Enter");
+
+    const searching = page.getByRole("button", { name: "Buscándote…" });
+    await expect(searching).toHaveAttribute("aria-disabled", "true");
+    await expect(searching).toBeFocused();
+  });
+});
+
 // Va al final: deja un local en el ranking hasta que la limpieza global borra los usuarios e2e-.
 test.describe("local en el ranking (US2 y US3)", () => {
   test("con la décima calificación muestra puesto, nota como en la portada y entra al filtro", async ({ page, browser }) => {

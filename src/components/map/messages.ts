@@ -24,7 +24,7 @@ export const MAP_TEXT = {
   onlyRanked: "Solo en el ranking",
   nearMe: "Cerca de mí",
   locating: "Buscándote…",
-  privacy: "Tu ubicación no se guarda.",
+  privacy: "Tu ubicación no se guarda. El proveedor del mapa puede ver la zona que miras.",
   backToCity: "Volver a Cochabamba",
   outside: "Estás fuera de Cochabamba. Las distancias se miden desde donde estás.",
   denied: "No diste permiso de ubicación. Actívalo en los ajustes del navegador y toca «Cerca de mí» otra vez.",

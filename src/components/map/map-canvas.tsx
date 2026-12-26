@@ -16,6 +16,8 @@ export type MapMarker = {
   label: string;
   /** Lo que se ve en el marcador (foto y nota). Puede usar next/image. */
   content: ReactNode;
+  /** Donde se enciman, queda arriba el de número mayor. El elegido va sobre todos. */
+  priority: number;
 };
 
 /** Sin `zoom`, se acerca hasta ver el local. */
@@ -40,7 +42,10 @@ type Pin = { marker: Marker; element: HTMLDivElement };
 
 const INITIAL_ZOOM = 12.5;
 const FOCUS_ZOOM = 15.5;
+/** Tiempo sin que llegue nada, con la pestaña a la vista, para dar el mapa por caído. */
 const LOAD_TIMEOUT_MS = 15_000;
+const SELECTED_Z_INDEX = 100;
+const USER_Z_INDEX = 99;
 const MARKER_MARGIN = 40;
 
 /** Cuánto subir el centro para que el punto quede en el hueco libre sobre lo que tapa abajo. */
@@ -65,11 +70,11 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
     if (!container) return;
     const pins = pinsRef.current;
     let map: MapLibreMap | undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     let disposed = false;
 
+    const deadline = createIdleDeadline(() => fail(), LOAD_TIMEOUT_MS);
     const destroy = () => {
-      clearTimeout(timer);
+      deadline.stop();
       map?.remove();
       map = undefined;
       pins.clear();
@@ -104,12 +109,12 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
         created.keyboard.disableRotation();
         created.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
 
-        watchFailures(created, fail, () => clearTimeout(timer));
+        watchFailures(created, fail, deadline);
         created.once("style.load", () => {
           applyPalette(created, target);
           setEngine({ map: created, Marker: maplibre.Marker });
         });
-        timer = setTimeout(fail, LOAD_TIMEOUT_MS);
+        deadline.restart();
       } catch {
         // Falló la descarga de la librería o el navegador no tiene WebGL.
         fail();
@@ -136,19 +141,21 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
       pin.marker.remove();
       pins.delete(id);
     }
-    for (const { id, location } of markers) {
-      const pin = pins.get(id);
+    for (const { id, location, priority } of markers) {
+      let pin = pins.get(id);
       if (pin) {
         pin.marker.setLngLat(toLngLat(location));
-        continue;
+      } else {
+        const element = document.createElement("div");
+        const marker = new engine.Marker({ element }).setLngLat(toLngLat(location)).addTo(engine.map);
+        pin = { marker, element };
+        pins.set(id, pin);
       }
-      const element = document.createElement("div");
-      const marker = new engine.Marker({ element }).setLngLat(toLngLat(location)).addTo(engine.map);
-      pins.set(id, { marker, element });
+      pin.element.style.zIndex = String(id === selectedId ? SELECTED_Z_INDEX : priority);
     }
     // Los nodos los crea MapLibre fuera de React: hay que guardarlos para poder pintar dentro.
     setElements(new Map(Array.from(pins, ([id, pin]) => [id, pin.element])));
-  }, [engine, markers]);
+  }, [engine, markers, selectedId]);
 
   useEffect(() => {
     if (!engine || !focus) return;
@@ -176,6 +183,7 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
     if (!engine || !userLocation) return;
     const element = document.createElement("div");
     element.className = "pointer-events-none size-5 rounded-full border-[3px] border-white bg-ink ring-8 ring-ink/15 shadow-card";
+    element.style.zIndex = String(USER_Z_INDEX);
     element.setAttribute("role", "img");
     element.setAttribute("aria-label", MAP_CANVAS_TEXT.userLocation);
     const marker = new engine.Marker({ element }).setLngLat(toLngLat(userLocation)).addTo(engine.map);
@@ -195,8 +203,8 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
     <div
       className={cn(
         "relative isolate h-full w-full bg-cream",
-        // El marcador elegido queda encima de sus vecinos.
-        "[&_.maplibregl-marker:has([aria-pressed=true])]:z-2",
+        // El apilado de los marcadores no sale de su capa: controles y créditos quedan encima.
+        "[&_.maplibregl-canvas-container]:isolate",
         // El CSS de MapLibre gana a las utilidades: por eso el "!". Botones de 44px y créditos legibles.
         "[&_.maplibregl-ctrl-group_button]:size-11! [&_.maplibregl-ctrl-attrib]:bg-white/90! [&_.maplibregl-ctrl-attrib]:text-[11px] [&_.maplibregl-ctrl-attrib_a]:text-ink-muted!",
         className,
@@ -235,11 +243,41 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
   );
 }
 
+type Deadline = { restart: () => void; stop: () => void };
+
+/**
+ * Límite de inactividad: vence si pasa `ms` sin `restart`. Solo cuenta con la pestaña a la vista,
+ * porque oculta el navegador frena el dibujo del mapa. Tras `stop` no vuelve a contar.
+ */
+function createIdleDeadline(onExpire: () => void, ms: number): Deadline {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let started = false;
+  let stopped = false;
+
+  const count = () => {
+    clearTimeout(timer);
+    if (started && !stopped && document.visibilityState === "visible") timer = setTimeout(onExpire, ms);
+  };
+  document.addEventListener("visibilitychange", count);
+
+  return {
+    restart: () => {
+      started = true;
+      count();
+    },
+    stop: () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", count);
+    },
+  };
+}
+
 /**
  * Avisa si el mapa quedaría en blanco: no llega el estilo, o las fuentes fallan sin haber traído
- * ninguna tesela. `onSettled` corta el límite de espera cuando ya hay mapa que ver.
+ * ninguna tesela. El límite de espera se rearma mientras llegan datos y se corta cuando hay mapa.
  */
-function watchFailures(map: MapLibreMap, onFail: () => void, onSettled: () => void): void {
+function watchFailures(map: MapLibreMap, onFail: () => void, deadline: Deadline): void {
   let styled = false;
   let hasTiles = false;
   let sourceFailed = false;
@@ -252,17 +290,18 @@ function watchFailures(map: MapLibreMap, onFail: () => void, onSettled: () => vo
     else if ("sourceId" in event) sourceFailed = true;
   });
   map.on("data", (event) => {
+    deadline.restart();
     // El relieve de fondo (raster) no cuenta: sin teselas vectoriales no hay calles.
     if (event.dataType !== "source" || event.tile?.state !== "loaded") return;
     if (map.getSource(event.sourceId)?.type !== "vector") return;
     hasTiles = true;
-    onSettled();
+    deadline.stop();
   });
   // "idle": ya no queda nada por pedir. Se decide aquí y no con el primer error, porque una
   // tesela suelta que falla no impide que lleguen las demás.
   map.on("idle", () => {
     if (!hasTiles && sourceFailed) onFail();
-    else onSettled();
+    else deadline.stop();
   });
 }
 

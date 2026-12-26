@@ -9,7 +9,7 @@ import { COCHABAMBA_CENTER, isInCochabamba, type Coordinates } from "@/domain/re
 import { MapCanvas, type MapFocus } from "./map-canvas";
 import { MapFiltersBar } from "./map-filters";
 import { MapLegend, MapMarkerContent, markerLabel } from "./map-marker";
-import { filterRestaurants, hasFilters, listRestaurants, NO_FILTERS, type MapRestaurant } from "./map-state";
+import { filterRestaurants, hasFilters, listRestaurants, NO_FILTERS, type MapFilters, type MapRestaurant } from "./map-state";
 import { MAP_TEXT } from "./messages";
 import { RestaurantList } from "./restaurant-list";
 import { RestaurantSheet } from "./restaurant-sheet";
@@ -20,7 +20,7 @@ type LocationError = "denied" | "unavailable" | "unsupported";
 const SHEET_HEIGHT = 230;
 const NEAR_ZOOM = 14.5;
 const CITY_ZOOM = 12.5;
-const STACK_ORDER: Record<RankingStatus, number> = { unrated: 0, voting: 1, ranked: 2 };
+const STACK_ORDER: Record<RankingStatus, number> = { unrated: 1, voting: 2, ranked: 3 };
 
 /**
  * Mapa, filtros y lista. La ubicación de la persona vive solo en el estado de este componente:
@@ -45,14 +45,25 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
   const selected = placed.find((item) => item.slug === selectedId) ?? null;
   const markers = useMemo(
     () =>
-      // Donde se enciman, queda arriba el que tiene nota (y más arriba el del ranking).
-      [...visible].sort((a, b) => STACK_ORDER[a.rating.status] - STACK_ORDER[b.rating.status]).flatMap((item) =>
+      visible.flatMap((item) =>
         item.location
-          ? [{ id: item.slug, location: item.location, label: markerLabel(item), content: <MapMarkerContent restaurant={item} /> }]
+          ? [{
+              id: item.slug,
+              location: item.location,
+              label: markerLabel(item),
+              content: <MapMarkerContent restaurant={item} />,
+              priority: STACK_ORDER[item.rating.status],
+            }]
           : [],
       ),
     [visible],
   );
+
+  // Si el filtro deja fuera al local elegido se olvida: la ficha no reaparece sola al quitarlo.
+  const changeFilters = (next: MapFilters) => {
+    setFilters(next);
+    if (!filterRestaurants(restaurants, next).some((item) => item.slug === selectedId)) setSelectedId(null);
+  };
 
   const select = (slug: string) => {
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -125,7 +136,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
             <h1 className="text-xl font-extrabold tracking-tight">{MAP_TEXT.title}</h1>
             <p aria-live="polite" className="shrink-0 text-xs font-bold text-ink-muted">{MAP_TEXT.count(visible.length)}</p>
           </div>
-          <MapFiltersBar filters={filters} onChange={setFilters} onNearMe={findMe} locating={locating} />
+          <MapFiltersBar filters={filters} onChange={changeFilters} onNearMe={findMe} locating={locating} />
           {locationError ? (
             <p role="alert" className="rounded-xl border border-line-strong bg-brand-soft px-3 py-2 text-[13px] font-semibold text-ink">
               {MAP_TEXT[locationError]}

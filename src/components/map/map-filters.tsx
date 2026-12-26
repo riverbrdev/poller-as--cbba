@@ -46,11 +46,12 @@ export function MapFiltersBar({ filters, onChange, onNearMe, locating }: MapFilt
         </button>
         <button
           type="button"
-          onClick={onNearMe}
-          disabled={locating}
+          // aria-disabled y no disabled: el botón no pierde el foco mientras busca.
+          onClick={locating ? undefined : onNearMe}
+          aria-disabled={locating}
           aria-busy={locating}
           aria-describedby="map-privacy"
-          className={cn(buttonVariants({ variant: "brand", size: "touch" }), "cursor-pointer")}
+          className={cn(buttonVariants({ variant: "brand", size: "touch" }), "cursor-pointer aria-disabled:cursor-wait aria-disabled:opacity-60")}
         >
           {locating ? <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : <LocateFixed aria-hidden="true" />}
           {locating ? MAP_TEXT.locating : MAP_TEXT.nearMe}
