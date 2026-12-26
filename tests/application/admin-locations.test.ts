@@ -76,6 +76,20 @@ describe("ubicaciones del admin", () => {
     expect(await preview("u", "https://maps.app.goo.gl/abc")).toEqual({ ok: false, error: "link_unavailable" });
   });
 
+  it.each([
+    ["coordenadas", "-16.4897, -68.1193", target],
+    ["un enlace largo", "https://www.google.com/maps?q=-16.4897,-68.1193", target],
+    ["un enlace corto", "https://maps.app.goo.gl/abc", "https://www.google.com/maps?q=-16.4897,-68.1193"],
+  ])("avisa que %s está fuera de Cochabamba", async (_case, text, resolved) => {
+    const { preview } = setup(admin, resolved);
+    expect(await preview("u", text)).toEqual({ ok: false, error: "outside_area" });
+  });
+
+  it("un enlace sin https y sin punto se trata como enlace", async () => {
+    const { preview } = setup();
+    expect(await preview("u", "google.com/maps/place/X")).toEqual({ ok: false, error: "link_without_point" });
+  });
+
   it("guarda dentro del área y avisa si el local no existe", async () => {
     const { save, update } = setup();
     expect(await save("u", { restaurantId: "a", location: other })).toEqual({ ok: true });

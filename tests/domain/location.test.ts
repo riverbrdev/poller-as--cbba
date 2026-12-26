@@ -70,10 +70,7 @@ describe("parseLocationInput", () => {
     ["texto", "Av. América"],
     ["NaN", "NaN, NaN"],
     ["coma decimal", "-17,37, -66,14"],
-    ["fuera del área", "-16.4897, -68.1193"],
-    ["enlace fuera del área", "https://www.google.com/maps?q=-16.4897,-68.1193"],
     ["solo @lat,lng", "https://www.google.com/maps/place/X/@-17.3763294,-66.1495292,17z"],
-    ["!3d!4d fuera del área aunque q esté dentro", "https://www.google.com/maps?q=-17.37,-66.14#!3d-16.4!4d-68.1"],
     ["http", "http://www.google.com/maps?q=-17.3763294,-66.1495292"],
     ["host parecido", "https://google.com.malo.com/maps?q=-17.3763294,-66.1495292"],
     ["otro subdominio", "https://evil.google.com.co/maps?q=-17.3763294,-66.1495292"],
@@ -83,8 +80,45 @@ describe("parseLocationInput", () => {
     ["enlace corto sin código", "https://maps.app.goo.gl/"],
     ["enlace corto con ruta extra", "https://maps.app.goo.gl/abc/def"],
     ["host corto parecido", "https://maps.app.goo.gl.malo.com/abc"],
+    ["texto y enlace http", "Pollos X http://maps.app.goo.gl/abc"],
+    ["texto y host parecido", "Pollos X https://maps.app.goo.gl.malo.com/abc"],
+    ["texto y host con prefijo", "Pollos X https://xmaps.app.goo.gl/abc"],
+    ["enlace corto dentro de otra URL", "https://malo.com/?u=https://maps.app.goo.gl/abc"],
+    ["enlace corto como usuario", "maps.app.goo.gl@malo.com/abc"],
+    ["sin https, host parecido", "maps.app.goo.gl.malo.com/abc"],
+    ["sin https, Google parecido", "google.com.malo.com/maps?q=-17.3763294,-66.1495292"],
+    ["sin https, con puerto", "google.com:8443/maps?q=-17.3763294,-66.1495292"],
+    ["código con caracteres raros", "Pollos X https://maps.app.goo.gl/ab%2Fc"],
+    ["paréntesis sin cerrar", "(-17.3763294, -66.1495292"],
     ["demasiado largo", `https://www.google.com/maps?q=-17.3763294,-66.1495292&x=${"a".repeat(2000)}`],
   ])("rechaza %s", (_case, text) => {
     expect(parseLocationInput(text)).toEqual(unreadable);
+  });
+
+  it.each([
+    "-16.4897, -68.1193",
+    "(-16.4897, -68.1193)",
+    "https://www.google.com/maps?q=-16.4897,-68.1193",
+    "https://www.google.com/maps?q=-17.37,-66.14#!3d-16.4!4d-68.1",
+  ])("avisa que %s está fuera del área", (text) => {
+    expect(parseLocationInput(text)).toEqual({ kind: "outside_area" });
+  });
+
+  it.each([
+    "(-17.3763294, -66.1495292)",
+    " ( -17.3763294,-66.1495292 ) ",
+    "google.com/maps?q=-17.3763294,-66.1495292",
+    "www.google.com/maps?q=-17.3763294,-66.1495292",
+  ])("lee %s", (text) => {
+    expect(parseLocationInput(text)).toEqual(found);
+  });
+
+  it.each([
+    "maps.app.goo.gl/AbC_1-2",
+    "Pollos X https://maps.app.goo.gl/AbC_1-2",
+    "Pollos X\nAv. América 123\nhttps://maps.app.goo.gl/AbC_1-2?g_st=iw",
+    "Mira este lugar: maps.app.goo.gl/AbC_1-2",
+  ])("saca el enlace corto de %j", (text) => {
+    expect(parseLocationInput(text)).toEqual({ kind: "short_link", code: "AbC_1-2" });
   });
 });

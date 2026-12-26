@@ -18,6 +18,7 @@ const UNREADABLE_ERROR =
 const PREVIEW_ERRORS: Record<Extract<ResolveLocationInputResult, { ok: false }>["error"], string> = {
   forbidden: FORBIDDEN_ERROR,
   unreadable: UNREADABLE_ERROR,
+  outside_area: "Ese punto está fuera de Cochabamba.",
   link_without_point:
     "Ese enlace no trae el punto exacto. En Google Maps, copia las coordenadas y pégalas aquí.",
   link_unavailable: "No pudimos abrir el enlace. Intenta de nuevo o pega las coordenadas.",
@@ -38,8 +39,8 @@ async function runAsAdmin<T>(operation: string, run: (adminId: string) => Promis
     const userId = (await auth())?.user.id;
     if (!userId || !(await useCases.getAdminAccess(userId)).ok) return { ok: false, error: FORBIDDEN_ERROR };
     return await run(userId);
-  } catch {
-    console.error("location admin action failed", operation);
+  } catch (error) {
+    console.error("location admin action failed", operation, error);
     return { ok: false, error: GENERIC_ERROR };
   }
 }

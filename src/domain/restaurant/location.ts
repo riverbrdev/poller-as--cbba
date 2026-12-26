@@ -36,12 +36,17 @@ export function distanceInMeters(a: Coordinates, b: Coordinates): number {
 export type LocationInput =
   | { kind: "coordinates"; location: Coordinates }
   | { kind: "short_link"; code: string }
+  | { kind: "outside_area" }
   | { kind: "unreadable" };
 
 const MAX_INPUT_LENGTH = 2000;
 const UNREADABLE: LocationInput = { kind: "unreadable" };
 const GOOGLE_HOSTS: readonly string[] = ["google.com", "www.google.com", "maps.google.com"];
 const SHORT_LINK_HOST = "maps.app.goo.gl";
+// Enlaces copiados sin "https://": solo con el host exacto de la lista, seguido de "/".
+const BARE_LINK = /^(?:maps\.app\.goo\.gl|(?:www\.|maps\.)?google\.com)\//i;
+const SHARED_SHORT_LINK = /^(?:https:\/\/)?maps\.app\.goo\.gl\//i;
+const IN_PARENTHESES = /^\(([^()]*)\)$/;
 
 const NUMBER = String.raw`(-?\d+(?:\.\d+)?)`;
 const PAIR = new RegExp(String.raw`^${NUMBER}\s*,\s*${NUMBER}$`);
@@ -51,7 +56,7 @@ const PLACE_POINT = new RegExp(String.raw`!3d${NUMBER}!4d${NUMBER}(?![\d.])`, "g
 function fromMatch(match: RegExpMatchArray | null | undefined): LocationInput {
   if (!match) return UNREADABLE;
   const location = { latitude: Number(match[1]), longitude: Number(match[2]) };
-  return isInCochabamba(location) ? { kind: "coordinates", location } : UNREADABLE;
+  return isInCochabamba(location) ? { kind: "coordinates", location } : { kind: "outside_area" };
 }
 
 function parseUrl(text: string): LocationInput {
@@ -75,10 +80,17 @@ function parseUrl(text: string): LocationInput {
   return fromMatch(PAIR.exec(query?.trim() ?? ""));
 }
 
-/** Lee "lat, lng" o un enlace de Google Maps. Lo que caiga fuera de Cochabamba es ilegible. */
+/** Al compartir desde el celular, Maps pone el nombre del local delante del enlace corto. */
+function extractLink(input: string): string {
+  const last = input.split(/\s+/).at(-1) ?? "";
+  const link = SHARED_SHORT_LINK.test(last) ? last : input;
+  return BARE_LINK.test(link) ? `https://${link}` : link;
+}
+
+/** Lee "lat, lng" (con o sin paréntesis) o un enlace de Google Maps. */
 export function parseLocationInput(text: string): LocationInput {
   const input = text.trim();
   if (input.length > MAX_INPUT_LENGTH) return UNREADABLE;
-  const pair = PAIR.exec(input);
-  return pair ? fromMatch(pair) : parseUrl(input);
+  const pair = PAIR.exec(IN_PARENTHESES.exec(input)?.[1]?.trim() ?? input);
+  return pair ? fromMatch(pair) : parseUrl(extractLink(input));
 }

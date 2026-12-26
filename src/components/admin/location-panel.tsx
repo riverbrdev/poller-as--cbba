@@ -42,6 +42,8 @@ export function LocationPanel({ restaurants, previewAction, saveAction, hrefs }:
   const [openId, setOpenId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState<Record<string, Coordinates>>({});
+  // Con un pedido en curso no se cierra ni se cambia de fila: su error se perdería.
+  const [busy, setBusy] = useState(false);
 
   const rank = (id: string) => (order.indexOf(id) + 1 || order.length + 1);
   const rows = [...restaurants]
@@ -75,6 +77,8 @@ export function LocationPanel({ restaurants, previewAction, saveAction, hrefs }:
                   key={id}
                   restaurant={restaurant}
                   open={openId === id}
+                  locked={busy}
+                  onBusy={setBusy}
                   justSaved={id in saved}
                   draft={drafts[id] ?? ""}
                   onDraft={(text) => setDrafts((current) => ({ ...current, [id]: text }))}
@@ -99,6 +103,8 @@ export function LocationPanel({ restaurants, previewAction, saveAction, hrefs }:
 type LocationRowProps = {
   restaurant: LocationAdminRestaurant;
   open: boolean;
+  locked: boolean;
+  onBusy: (busy: boolean) => void;
   justSaved: boolean;
   draft: string;
   onDraft: (text: string) => void;
@@ -108,7 +114,7 @@ type LocationRowProps = {
   saveAction: LocationPanelProps["saveAction"];
 };
 
-function LocationRow({ restaurant, open, justSaved, onToggle, ...editor }: LocationRowProps) {
+function LocationRow({ restaurant, open, locked, justSaved, onToggle, ...editor }: LocationRowProps) {
   const editorId = useId();
   const { name, zone, status, location } = restaurant;
 
@@ -119,7 +125,8 @@ function LocationRow({ restaurant, open, justSaved, onToggle, ...editor }: Locat
         aria-expanded={open}
         aria-controls={open ? editorId : undefined}
         onClick={onToggle}
-        className="flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        disabled={locked}
+        className="flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl p-3 disabled:cursor-wait text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-extrabold break-words text-ink">{name}</span>
@@ -146,11 +153,11 @@ function LocationRow({ restaurant, open, justSaved, onToggle, ...editor }: Locat
   );
 }
 
-type LocationEditorProps = Pick<LocationRowProps, "restaurant" | "draft" | "onDraft" | "onSaved" | "previewAction" | "saveAction"> & {
+type LocationEditorProps = Pick<LocationRowProps, "restaurant" | "draft" | "onDraft" | "onBusy" | "onSaved" | "previewAction" | "saveAction"> & {
   id: string;
 };
 
-function LocationEditor({ id, restaurant, draft, onDraft, onSaved, previewAction, saveAction }: LocationEditorProps) {
+function LocationEditor({ id, restaurant, draft, onDraft, onBusy, onSaved, previewAction, saveAction }: LocationEditorProps) {
   const fieldId = useId();
   const noteId = useId();
   const [point, setPoint] = useState<Coordinates | null>(null);
@@ -167,6 +174,7 @@ function LocationEditor({ id, restaurant, draft, onDraft, onSaved, previewAction
       setError(TEXT.required);
       return;
     }
+    onBusy(true);
     startPreview(async () => {
       try {
         const result = await previewAction({ text: draft });
@@ -174,6 +182,8 @@ function LocationEditor({ id, restaurant, draft, onDraft, onSaved, previewAction
         else setError(result.error);
       } catch {
         setError(TEXT.offline);
+      } finally {
+        onBusy(false);
       }
     });
   };
@@ -181,6 +191,7 @@ function LocationEditor({ id, restaurant, draft, onDraft, onSaved, previewAction
   const save = () => {
     if (!point) return;
     setError(null);
+    onBusy(true);
     startSave(async () => {
       try {
         const result = await saveAction({ restaurantId: restaurant.restaurantId, ...point });
@@ -188,6 +199,8 @@ function LocationEditor({ id, restaurant, draft, onDraft, onSaved, previewAction
         else setError(result.error);
       } catch {
         setError(TEXT.offline);
+      } finally {
+        onBusy(false);
       }
     });
   };
