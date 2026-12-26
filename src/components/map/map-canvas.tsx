@@ -1,0 +1,228 @@
+"use client";
+
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import type { Map as MapLibreMap, Marker } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { cn } from "@/components/lib/utils";
+import { COCHABAMBA_CENTER, type Coordinates } from "@/domain/restaurant/location";
+import { MAP_CANVAS_TEXT, MAPLIBRE_LOCALE } from "./messages";
+import { BASE_MAP, MAP_TINTS } from "./tiles";
+
+export type MapMarker = {
+  id: string;
+  location: Coordinates;
+  /** Nombre del botón para lectores de pantalla. */
+  label: string;
+  /** Lo que se ve en el marcador (foto y nota). Puede usar next/image. */
+  content: ReactNode;
+};
+
+type MapCanvasProps = {
+  markers: readonly MapMarker[];
+  selectedId?: string | null;
+  onSelect: (id: string) => void;
+  /** Punto al que va el mapa. Cada objeto nuevo vuelve a centrar: guárdalo en estado. */
+  focus?: Coordinates | null;
+  userLocation?: Coordinates | null;
+  /** El mapa no se puede mostrar (sin WebGL, sin librería o sin estilo): muestra la lista. */
+  onError: () => void;
+  className?: string;
+};
+
+type Engine = { map: MapLibreMap; Marker: typeof Marker };
+type Pin = { marker: Marker; element: HTMLDivElement };
+
+const INITIAL_ZOOM = 12.5;
+const FOCUS_ZOOM = 15.5;
+const LOAD_TIMEOUT_MS = 15_000;
+
+const toLngLat = ({ latitude, longitude }: Coordinates): [number, number] => [longitude, latitude];
+
+/**
+ * Lienzo del mapa. MapLibre se descarga recién al montarlo. Los marcadores son botones HTML
+ * pintados con portales, así se alcanzan con el teclado. El contenedor lo dimensiona quien lo usa.
+ */
+export function MapCanvas({ markers, selectedId, onSelect, focus, userLocation, onError, className }: MapCanvasProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const pinsRef = useRef(new Map<string, Pin>());
+  const [engine, setEngine] = useState<Engine | null>(null);
+  const [elements, setElements] = useState<ReadonlyMap<string, HTMLDivElement>>(new Map());
+  const reportError = useEffectEvent(onError);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const pins = pinsRef.current;
+    let map: MapLibreMap | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
+
+    const destroy = () => {
+      clearTimeout(timer);
+      map?.remove();
+      map = undefined;
+      pins.clear();
+    };
+    const fail = () => {
+      if (disposed) return;
+      disposed = true;
+      destroy();
+      reportError();
+    };
+
+    async function start(target: HTMLDivElement) {
+      try {
+        const maplibre = await import("maplibre-gl");
+        if (disposed) return;
+        // Turbopack no deja que MapLibre encuentre su worker solo: se publica como archivo aparte.
+        maplibre.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
+        const created = new maplibre.Map({
+          container: target,
+          style: BASE_MAP.styleUrl,
+          center: toLngLat(COCHABAMBA_CENTER),
+          zoom: INITIAL_ZOOM,
+          attributionControl: { compact: false, customAttribution: BASE_MAP.attribution },
+          locale: MAPLIBRE_LOCALE,
+          // Sin giro ni inclinación: en celular se activan sin querer y desorientan.
+          dragRotate: false,
+          pitchWithRotate: false,
+          touchPitch: false,
+        });
+        map = created;
+        created.touchZoomRotate.disableRotation();
+        created.keyboard.disableRotation();
+        created.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
+
+        let styled = false;
+        // Después de cargar el estilo, un error suele ser una tesela suelta: el mapa sigue sirviendo.
+        created.on("error", () => {
+          if (!styled) fail();
+        });
+        created.once("style.load", () => {
+          styled = true;
+          clearTimeout(timer);
+          applyPalette(created, target);
+          setEngine({ map: created, Marker: maplibre.Marker });
+        });
+        timer = setTimeout(fail, LOAD_TIMEOUT_MS);
+      } catch {
+        // Falló la descarga de la librería o el navegador no tiene WebGL.
+        fail();
+      }
+    }
+    void start(container);
+
+    // Next puede ocultar la página y volver a montarla: se libera el contexto WebGL cada vez.
+    return () => {
+      disposed = true;
+      destroy();
+      setEngine(null);
+      setElements(new Map());
+    };
+  }, []);
+
+  // Crea, mueve y quita marcadores sin recrear los que siguen (no pierden el foco ni recargan la foto).
+  useEffect(() => {
+    if (!engine) return;
+    const pins = pinsRef.current;
+    const wanted = new Set(markers.map((item) => item.id));
+    for (const [id, pin] of pins) {
+      if (wanted.has(id)) continue;
+      pin.marker.remove();
+      pins.delete(id);
+    }
+    for (const { id, location } of markers) {
+      const pin = pins.get(id);
+      if (pin) {
+        pin.marker.setLngLat(toLngLat(location));
+        continue;
+      }
+      const element = document.createElement("div");
+      const marker = new engine.Marker({ element }).setLngLat(toLngLat(location)).addTo(engine.map);
+      pins.set(id, { marker, element });
+    }
+    // Los nodos los crea MapLibre fuera de React: hay que guardarlos para poder pintar dentro.
+    setElements(new Map(Array.from(pins, ([id, pin]) => [id, pin.element])));
+  }, [engine, markers]);
+
+  useEffect(() => {
+    if (!engine || !focus) return;
+    // MapLibre salta sin animar si el dispositivo pide reducir movimiento.
+    engine.map.easeTo({ center: toLngLat(focus), zoom: Math.max(engine.map.getZoom(), FOCUS_ZOOM) });
+  }, [engine, focus]);
+
+  useEffect(() => {
+    if (!engine || !userLocation) return;
+    const element = document.createElement("div");
+    element.className = "pointer-events-none size-5 rounded-full border-[3px] border-white bg-ink ring-8 ring-ink/15 shadow-card";
+    element.setAttribute("role", "img");
+    element.setAttribute("aria-label", MAP_CANVAS_TEXT.userLocation);
+    const marker = new engine.Marker({ element }).setLngLat(toLngLat(userLocation)).addTo(engine.map);
+    return () => {
+      marker.remove();
+    };
+  }, [engine, userLocation]);
+
+  // Al llegar con Tab a un marcador que quedó fuera de la vista, el mapa va hacia él.
+  const reveal = (location: Coordinates) => {
+    if (engine && !engine.map.getBounds().contains(toLngLat(location))) {
+      engine.map.easeTo({ center: toLngLat(location) });
+    }
+  };
+
+  return (
+    <div
+      className={cn(
+        "relative isolate h-full w-full bg-cream",
+        // El marcador elegido queda encima de sus vecinos.
+        "[&_.maplibregl-marker:has([aria-pressed=true])]:z-2",
+        // El CSS de MapLibre gana a las utilidades: por eso el "!". Botones de 44px y créditos legibles.
+        "[&_.maplibregl-ctrl-group_button]:size-11! [&_.maplibregl-ctrl-attrib]:bg-white/90! [&_.maplibregl-ctrl-attrib]:text-[11px] [&_.maplibregl-ctrl-attrib_a]:text-ink-muted!",
+        className,
+      )}
+    >
+      {/* overflow-clip: enfocar un marcador lejano no debe desplazar el contenedor. */}
+      <div ref={containerRef} className="h-full w-full overflow-clip!" />
+      {engine ? null : (
+        <p role="status" className="absolute inset-0 grid place-items-center px-4 text-center text-sm font-bold text-ink-muted">
+          {MAP_CANVAS_TEXT.loading}
+        </p>
+      )}
+      {markers.map(({ id, location, label, content }) => {
+        const element = elements.get(id);
+        if (!element) return null;
+        return createPortal(
+          <button
+            type="button"
+            aria-label={label}
+            aria-pressed={id === selectedId}
+            onClick={() => onSelect(id)}
+            onFocus={() => reveal(location)}
+            className={cn(
+              "grid min-h-11 min-w-11 cursor-pointer place-items-center rounded-full transition-transform motion-reduce:transition-none",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+              id === selectedId && "scale-110 ring-4 ring-brand",
+            )}
+          >
+            {content}
+          </button>,
+          element,
+          id,
+        );
+      })}
+    </div>
+  );
+}
+
+/** Acerca los colores del mapa base a la paleta del sitio. Si el estilo cambia de capas, se omite. */
+function applyPalette(map: MapLibreMap, host: HTMLElement): void {
+  for (const { layer, property, className } of MAP_TINTS) {
+    if (!map.getLayer(layer)) continue;
+    const probe = document.createElement("span");
+    probe.className = className;
+    host.append(probe);
+    map.setPaintProperty(layer, property, getComputedStyle(probe).backgroundColor);
+    probe.remove();
+  }
+}

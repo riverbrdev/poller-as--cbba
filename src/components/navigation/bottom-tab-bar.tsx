@@ -4,12 +4,12 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, Trophy } from "lucide-react";
+import { House, Map as MapIcon, Trophy } from "lucide-react";
 import { cn } from "@/components/lib/utils";
 import { PROFILE_HREF } from "@/components/account/routes";
 import { StockingIcon } from "@/components/christmas/stocking-icon";
 import { TAB_BAR_TEXT } from "./messages";
-import { CHRISTMAS_HREF, HOME_HREF, LOGIN_HREF, RANKING_HREF } from "./routes";
+import { CHRISTMAS_HREF, HOME_HREF, LOGIN_HREF, MAP_HREF, RANKING_HREF } from "./routes";
 import { TAB_ICON_CLASS, TAB_ITEM_CLASS } from "./tab-style";
 import { filterSeasonalTabs } from "./tabs";
 
@@ -26,6 +26,7 @@ type Tab = {
 const TABS: Tab[] = [
   { href: HOME_HREF, label: TAB_BAR_TEXT.home, icon: House },
   { href: RANKING_HREF, label: TAB_BAR_TEXT.ranking, icon: Trophy },
+  { href: MAP_HREF, label: TAB_BAR_TEXT.map, icon: MapIcon },
   { href: CHRISTMAS_HREF, label: TAB_BAR_TEXT.christmas, icon: StockingIcon },
 ];
 
