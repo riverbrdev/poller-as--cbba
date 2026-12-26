@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { MapPin, UtensilsCrossed } from "lucide-react";
+import { PhotoImage } from "@/components/photo/photo-image";
 import type { FoodCategory } from "@/domain/restaurant/category";
 
 export type RatingRestaurant = {
@@ -25,7 +25,7 @@ function Photo({ restaurant, sizes }: { restaurant: RatingRestaurant; sizes: str
       </div>
     );
   }
-  return <Image src={restaurant.photoUrl} alt={`Plato de ${restaurant.name}`} fill priority sizes={sizes} className="object-cover" />;
+  return <PhotoImage src={restaurant.photoUrl} alt={`Plato de ${restaurant.name}`} priority sizes={sizes} className="object-cover" />;
 }
 
 /** Foto, nombre y zona del local que se califica. No tiene estado: se renderiza en el shell estático. */
@@ -35,7 +35,7 @@ export function RatingHero({ restaurant, variant }: RatingHeroProps) {
   if (variant === "banner") {
     return (
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-photo-placeholder">
-        <Photo restaurant={restaurant} sizes="100vw" />
+        <Photo restaurant={restaurant} sizes="(min-width: 1024px) 1vw, 100vw" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" aria-hidden="true" />
         <div className="absolute inset-x-0 bottom-0 px-5 pb-10 text-white">
           <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-white/80">Estás calificando</p>
@@ -52,7 +52,7 @@ export function RatingHero({ restaurant, variant }: RatingHeroProps) {
   return (
     <div>
       <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-photo-placeholder">
-        <Photo restaurant={restaurant} sizes="(min-width: 1024px) 400px, 100vw" />
+        <Photo restaurant={restaurant} sizes="(min-width: 1024px) 400px, 1px" />
       </div>
       <p className="mt-6 text-[11px] font-extrabold uppercase tracking-[0.18em] text-ink-muted">Estás calificando</p>
       <h1 className="mt-1 text-4xl font-black leading-tight tracking-tight text-ink">{restaurant.name}</h1>

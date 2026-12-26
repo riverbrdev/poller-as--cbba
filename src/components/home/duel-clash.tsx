@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { Crown, Trophy, UtensilsCrossed } from "lucide-react";
+import { PhotoImage } from "@/components/photo/photo-image";
 import { cn } from "@/components/lib/utils";
 import type { VersusParticipantDto, VersusSummaryDto } from "@/app/_data/versus";
 import type { DuelChoice } from "@/domain/versus/duel";
@@ -182,7 +182,7 @@ function Side({ participant, side, percent, votes, leading, bumped }: SideProps)
       >
         <span className="relative block aspect-square overflow-hidden rounded-2xl border-2 border-white/15 bg-white shadow-card-hover">
           {participant.photoUrl ? (
-            <Image src={participant.photoUrl} alt="" fill sizes="(min-width: 640px) 10rem, 6rem" className="object-cover transition-[scale] duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
+            <PhotoImage src={participant.photoUrl} alt="" sizes="(min-width: 640px) 10rem, 6rem" className="object-cover transition-[scale] duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
           ) : (
             <UtensilsCrossed className="m-auto h-full text-brand-ink" size={40} aria-hidden="true" />
           )}

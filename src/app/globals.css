@@ -310,6 +310,28 @@ a:focus-visible > :is(.raffle-glow, .raffle-ring) {
   }
 }
 
+/* Esqueleto de las fotos de locales (PhotoImage): un brillo que cruza el recuadro mientras carga.
+   Con movimiento reducido queda el recuadro quieto. */
+@keyframes photo-shimmer {
+  to { transform: translateX(100%); }
+}
+.photo-shimmer {
+  overflow: hidden;
+  background: var(--color-photo-placeholder);
+}
+.photo-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo-shimmer::after {
+    animation: photo-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

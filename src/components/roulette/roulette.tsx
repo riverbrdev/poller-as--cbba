@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Check, Dices, UtensilsCrossed } from "lucide-react";
+import { PhotoImage } from "@/components/photo/photo-image";
 import { cn } from "@/components/lib/utils";
 import { CategoryIcon } from "@/components/navigation/category-icon";
 import { CATEGORY_TEXT } from "@/components/navigation/category-messages";
@@ -244,7 +244,7 @@ function Result({ spin: { winner, only } }: { spin: Spin }) {
       <div className="flex items-center gap-3">
         <span className="relative grid aspect-square w-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-photo-placeholder text-brand-ink">
           {winner.photoUrl ? (
-            <Image src={winner.photoUrl} alt="" fill sizes="5rem" className="object-cover" />
+            <PhotoImage src={winner.photoUrl} alt="" sizes="5rem" className="object-cover" />
           ) : (
             <UtensilsCrossed aria-hidden="true" className="size-8" />
           )}

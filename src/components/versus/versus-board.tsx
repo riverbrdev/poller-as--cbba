@@ -1,8 +1,8 @@
 "use client";
 import { useActionState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { Check, MapPin, Swords, Trophy, UtensilsCrossed } from "lucide-react";
+import { PhotoImage } from "@/components/photo/photo-image";
 import type { VersusData } from "@/application/versus/versus";
 import type { VersusState } from "@/app/_actions/versus";
 import type { DuelChoice } from "@/domain/versus/duel";
@@ -32,7 +32,7 @@ export function VersusBoard({ data, access, action }: {
             return <article key={choice} className="overflow-hidden rounded-2xl border border-brand/20 bg-white shadow-card">
               <div className="relative flex justify-center border-b border-line bg-brand-soft p-8">
                 <div className="relative aspect-square w-32 overflow-hidden rounded-2xl border border-line bg-white sm:w-40">
-                  {restaurant.photoUrl ? <Image src={restaurant.photoUrl} alt={restaurant.name} fill sizes="(min-width: 640px) 10rem, 8rem" loading="eager" className="object-cover" /> : <UtensilsCrossed className="m-auto h-full text-brand-ink" size={48} aria-hidden="true" />}
+                  {restaurant.photoUrl ? <PhotoImage src={restaurant.photoUrl} alt={restaurant.name} sizes="(min-width: 640px) 10rem, 8rem" loading="eager" className="object-cover" /> : <UtensilsCrossed className="m-auto h-full text-brand-ink" size={48} aria-hidden="true" />}
                 </div>
               </div>
               <div className="p-5 sm:p-6">

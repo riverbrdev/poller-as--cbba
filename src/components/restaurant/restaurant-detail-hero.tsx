@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { MapPin, Navigation, Trophy, UtensilsCrossed } from "lucide-react";
+import { PhotoImage } from "@/components/photo/photo-image";
 import { cn } from "@/components/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { DETAIL_TEXT } from "./messages";
@@ -26,7 +26,7 @@ export function RestaurantDetailHero({ name, zone, address, photoUrl, mapsUrl, b
       <div className="flex items-start gap-4">
         <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-2xl border border-line bg-photo-placeholder shadow-card min-[360px]:w-28 sm:w-36">
           {photoUrl ? (
-            <Image src={photoUrl} alt={DETAIL_TEXT.photoAlt(name)} fill priority sizes="(min-width: 640px) 9rem, 7rem" className="object-cover" />
+            <PhotoImage src={photoUrl} alt={DETAIL_TEXT.photoAlt(name)} priority sizes="(min-width: 640px) 9rem, 7rem" className="object-cover" />
           ) : (
             <div className="flex h-full items-center justify-center text-brand/60" role="img" aria-label={DETAIL_TEXT.noPhoto(name)}>
               <UtensilsCrossed size={36} aria-hidden="true" />
