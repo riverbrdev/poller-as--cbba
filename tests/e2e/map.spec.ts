@@ -69,15 +69,31 @@ const placed = () => entries.filter((entry) => entry.location);
 const namesOf = (items: readonly MapEntry[]) => items.map((entry) => entry.restaurant.name).sort();
 const listedNames = async (page: Page) =>
   (await list(page).locator("li span.font-extrabold.truncate").allTextContents()).sort();
-/** El nombre del marcador empieza con el nombre del local y sigue con ", ". */
-const markerNames = async (page: Page) =>
-  (await markers(page).evaluateAll((items) => items.map((item) => item.getAttribute("aria-label") ?? "")))
-    .map((label) => label.replace(/, (nota .*|sin calificaciones)$/, ""))
-    .sort();
+const slugsOf = (items: readonly MapEntry[]) => items.map((entry) => entry.restaurant.slug).sort();
+/** Los marcadores encimados se agrupan: cada botón dice en `data-ids` qué locales representa. */
+const markedSlugs = async (page: Page) =>
+  (await markers(page).evaluateAll((items) => items.flatMap((item) => item.getAttribute("data-ids")!.split(" ")))).sort();
+const expectMarked = (page: Page, items: readonly MapEntry[]) =>
+  expect.poll(() => markedSlugs(page), { timeout: 20_000 }).toEqual(slugsOf(items.filter((entry) => entry.location)));
+/** Marcadores de un solo local (los grupos no tienen `aria-pressed`). */
+const singles = (page: Page) => page.locator(".maplibregl-marker button[aria-pressed]");
+const panelHandle = (page: Page) => page.getByRole("button", { name: /(Ampliar( más)?|Recoger) la lista/ });
+const panelTop = async (page: Page) => (await list(page).boundingBox())!.y;
+
+/** Marcador de un local que no esté tapado por otro, la leyenda, los filtros ni el panel. */
+const uncoveredMarker = (page: Page) =>
+  singles(page).evaluateAll((items) =>
+    items
+      .find((item) => {
+        const box = item.getBoundingClientRect();
+        return item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })
+      ?.getAttribute("data-ids"),
+  );
 
 async function openMap(page: Page) {
   await page.goto("/mapa");
-  await expect(markers(page)).toHaveCount(placed().length, { timeout: 20_000 });
+  await expectMarked(page, entries);
 }
 
 async function openSheetFromList(page: Page, name: string) {
@@ -110,15 +126,13 @@ function parseDistance(text: string) {
 }
 
 test.describe("marcadores (US1)", () => {
-  test("la pestaña Mapa muestra un marcador por cada local activo con ubicación", async ({ page }) => {
+  test("la pestaña Mapa marca cada local activo con ubicación, suelto o en un grupo", async ({ page }) => {
     await page.goto("/");
     // Con peticiones interceptadas, `next dev` muestra un aviso "Cache disabled" que tapa la pestaña.
     await page.addStyleTag({ content: "nextjs-portal { display: none }" });
     await page.getByRole("navigation", { name: "Secciones de ComiDeli" }).getByRole("link", { name: "Mapa" }).click();
     await expect(page).toHaveURL("/mapa");
-    await expect(markers(page)).toHaveCount(placed().length, { timeout: 20_000 });
-
-    expect(await markerNames(page)).toEqual(namesOf(placed()));
+    await expectMarked(page, entries);
     expect(await listedNames(page)).toEqual(namesOf(entries));
     await expect(page.getByRole("link", { name: "OpenStreetMap" })).toBeVisible();
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Mapa/);
@@ -128,15 +142,14 @@ test.describe("marcadores (US1)", () => {
   test("controles y marcadores miden al menos 44px", async ({ page }) => {
     await openMap(page);
     const small = await page
-      .locator("[role=group] button, [role=switch], .maplibregl-marker button, .maplibregl-ctrl-group button, #lista button")
-      .or(nearMe(page))
+      .locator("main button, main a[href='#lista'], .maplibregl-ctrl-group button")
       .evaluateAll((elements) =>
         elements
           .map((element) => {
             const box = element.getBoundingClientRect();
             return { name: element.getAttribute("aria-label") ?? element.textContent, w: box.width, h: box.height };
           })
-          .filter((box) => box.w < 44 || box.h < 44),
+          .filter((box) => box.w > 0 && (box.w < 44 || box.h < 44)),
       );
     expect(small).toEqual([]);
   });
@@ -159,8 +172,7 @@ test.describe("filtros (US3)", () => {
             (category === "all" || entry.restaurant.category === category) &&
             (!ranked || entry.score.status === "ranked"),
         );
-        await expect(markers(page)).toHaveCount(expected.filter((entry) => entry.location).length);
-        expect(await markerNames(page)).toEqual(namesOf(expected.filter((entry) => entry.location)));
+        await expectMarked(page, expected);
         // Sin resultados el aviso reemplaza a la lista.
         await expect(list(page).locator("li")).toHaveCount(expected.length);
         expect(await listedNames(page)).toEqual(namesOf(expected));
@@ -179,10 +191,10 @@ test.describe("filtros (US3)", () => {
     await filters(page).getByRole("button", { name: CATEGORY_TEXT[empty!].name }).click();
     await onlyRanked(page).click();
 
-    await expect(list(page).getByText("Ningún local cumple esos filtros.")).toBeVisible();
+    await expect(page.getByText("Ningún local cumple esos filtros.").filter({ visible: true })).toBeVisible();
     await expect(markers(page)).toHaveCount(0);
-    await list(page).getByRole("button", { name: "Quitar filtros" }).click();
-    await expect(markers(page)).toHaveCount(placed().length);
+    await page.getByRole("button", { name: "Quitar filtros" }).click();
+    await expectMarked(page, entries);
     await expect(onlyRanked(page)).toHaveAttribute("aria-checked", "false");
   });
 });
@@ -246,9 +258,10 @@ test.describe("ficha (US2)", () => {
   }
 
   test("con teclado: Enter en un marcador abre la ficha, Escape la cierra y Ver lleva al perfil", async ({ page }) => {
-    const { restaurant } = placed()[0]!;
     await openMap(page);
-    const marker = markers(page).and(page.locator(`[aria-label^="${restaurant.name}, "]`));
+    const slug = await singles(page).first().getAttribute("data-ids");
+    const { restaurant } = placed().find((entry) => entry.restaurant.slug === slug)!;
+    const marker = page.locator(`.maplibregl-marker button[data-ids="${slug}"]`);
     await marker.focus();
     await page.keyboard.press("Enter");
     await expect(sheet(page).getByRole("heading", { name: restaurant.name })).toBeVisible();
@@ -264,18 +277,75 @@ test.describe("ficha (US2)", () => {
 
   test("tocar con el dedo un marcador abre su ficha", async ({ page }) => {
     await openMap(page);
-    // Un marcador que no esté tapado por otro, la leyenda ni los controles.
-    const label = await markers(page).evaluateAll((items) =>
-      items
-        .find((item) => {
-          const box = item.getBoundingClientRect();
-          return item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-        })
-        ?.getAttribute("aria-label"),
-    );
-    expect(label).toBeTruthy();
-    await page.getByRole("button", { name: label!, exact: true }).tap();
+    const slug = await uncoveredMarker(page);
+    expect(slug).toBeTruthy();
+    await page.locator(`.maplibregl-marker button[data-ids="${slug}"]`).tap();
     await expect(sheet(page)).toBeVisible();
+  });
+});
+
+test.describe("panel de la lista en celular", () => {
+  test("cambia de altura sin desplazar la página y deja los créditos a la vista", async ({ page }) => {
+    await openMap(page);
+    const low = await panelTop(page);
+    await panelHandle(page).focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => panelTop(page)).toBeLessThan(low - 50);
+    await expect(page.getByRole("link", { name: "OpenStreetMap" })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(() => panelTop(page)).toBeCloseTo(low, 0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("arrastrar el asa hacia arriba lo agranda", async ({ page }) => {
+    await openMap(page);
+    const low = await panelTop(page);
+    const box = (await panelHandle(page).boundingBox())!;
+    await page.mouse.move(box.x + 40, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 40, box.y - 160, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(() => panelTop(page)).toBeLessThan(low - 100);
+  });
+
+  test("la ficha reemplaza a la lista y al cerrarla vuelve donde estaba", async ({ page }) => {
+    await openMap(page);
+    await panelHandle(page).click();
+    const row = list(page).getByRole("button").nth(5);
+    await row.scrollIntoViewIfNeeded();
+    const scrolled = await list(page).evaluate((element) => element.scrollTop);
+    await row.click();
+    await expect(sheet(page)).toBeInViewport();
+    await expect(list(page)).toBeHidden();
+    await sheet(page).getByRole("button", { name: "Cerrar ficha" }).click();
+    await expect(row).toBeFocused();
+    expect(await list(page).evaluate((element) => element.scrollTop)).toBe(scrolled);
+  });
+});
+
+test.describe("grupos", () => {
+  test("tocar un grupo acerca el mapa; los que no se separan se eligen de una lista", async ({ page }) => {
+    await openMap(page);
+    const pairs = placed().flatMap((a, index) =>
+      placed()
+        .slice(index + 1)
+        .map((b) => ({ a, b, distance: meters(a.location!, b.location!) })),
+    );
+    const closest = pairs.sort((x, y) => x.distance - y.distance)[0];
+    test.skip(!closest || closest.distance > 10, "Con los datos actuales no hay dos locales pegados.");
+    const group = page.locator(`.maplibregl-marker button[data-ids~="${closest!.a.restaurant.slug}"]`);
+    await expect(group).toHaveAccessibleName(/\d+ locales en esta zona/);
+
+    // Cada toque acerca, hasta que solo queda elegir de la lista.
+    for (let tap = 0; tap < 6 && (await sheet(page).count()) === 0; tap += 1) {
+      await group.evaluate((button: HTMLButtonElement) => button.click());
+      await page.waitForTimeout(1_000);
+    }
+    await sheet(page)
+      .getByRole("button")
+      .filter({ has: page.getByText(closest!.b.restaurant.name, { exact: true }) })
+      .click();
+    await expect(sheet(page).getByRole("heading", { name: closest!.b.restaurant.name })).toBeVisible();
   });
 });
 
@@ -346,6 +416,7 @@ test.describe("Cerca de mí (US4)", () => {
     await expect(list(page).locator("li span.tabular-nums").first()).toHaveText(/a \d+ km/);
     await page.getByRole("button", { name: "Volver a Cochabamba" }).click();
     await expect(markers(page).first()).toBeInViewport();
+    await expectMarked(page, entries);
   });
 
   test("con el permiso denegado lo explica y el mapa sigue funcionando", async ({ page }) => {
@@ -356,7 +427,7 @@ test.describe("Cerca de mí (US4)", () => {
     await expect(nearMe(page)).toBeEnabled();
     await expect(list(page).getByRole("heading", { name: "Todos los locales" })).toBeVisible();
     await filters(page).getByRole("button", { name: "Pizzas" }).click();
-    await expect(markers(page)).toHaveCount(placed().filter((e) => e.restaurant.category === "pizza").length);
+    await expectMarked(page, entries.filter((e) => e.restaurant.category === "pizza"));
   });
 
   test("sin señal de ubicación lo explica", async ({ page }) => {
@@ -390,9 +461,7 @@ test.describe("el mapa no carga (FR-012)", () => {
 
     await page.route(TILES_HOST, (route) => route.fulfill({ json: STUB_STYLE }));
     await page.getByRole("button", { name: "Cargar el mapa otra vez" }).click();
-    await expect(markers(page)).toHaveCount(placed().filter((e) => e.restaurant.category === "pizza").length, {
-      timeout: 20_000,
-    });
+    await expectMarked(page, entries.filter((e) => e.restaurant.category === "pizza"));
     await expect(failure(page)).toHaveCount(0);
   });
 
@@ -425,11 +494,11 @@ test.describe("revisión de accesibilidad y estado", () => {
 
     await filters(page).getByRole("button", { name: "Pizzas" }).click();
     await filters(page).getByRole("button", { name: "Todos" }).click();
-    await expect(markers(page)).toHaveCount(placed().length);
+    await expectMarked(page, entries);
     await expect(sheet(page)).toHaveCount(0);
 
     // Los marcadores que volvieron con el filtro siguen debajo de los que tienen nota.
-    const stack = await page.locator(".maplibregl-marker:has(button)").evaluateAll((items) =>
+    const stack = await page.locator(".maplibregl-marker:has(button[aria-pressed])").evaluateAll((items) =>
       items.map((item) => ({
         rated: / nota /.test(item.querySelector("button")!.getAttribute("aria-label")!),
         z: Number((item as HTMLElement).style.zIndex),
@@ -490,7 +559,7 @@ test.describe("local en el ranking (US2 y US3)", () => {
 
     await onlyRanked(page).click();
     const inRanking = entries.filter((entry) => entry.score.status === "ranked");
-    await expect(markers(page)).toHaveCount(inRanking.filter((entry) => entry.location).length);
+    await expectMarked(page, inRanking);
     expect(await listedNames(page)).toEqual(namesOf(inRanking));
   });
 });
