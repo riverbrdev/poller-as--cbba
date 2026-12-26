@@ -46,6 +46,14 @@ export function PanelHandle({ step, onStep, stageRef, count, detail }: PanelHand
     stage.style.setProperty("--panel-h", `${heightAt(event.clientY, stage)}px`);
   };
 
+  /** Quita lo que deja el arrastre (marca y altura en píxeles) y pone la altura CSS del paso indicado. */
+  const clearDrag = (stage: HTMLDivElement, css: string) => {
+    drag.current = null;
+    delete stage.dataset.dragging;
+    // Si el paso no cambia, React no reescribe el estilo: se repone a mano.
+    stage.style.setProperty("--panel-h", css);
+  };
+
   const end = (event: PointerEvent<HTMLButtonElement>) => {
     const stage = stageRef.current;
     if (!stage || !drag.current?.moved) {
@@ -53,12 +61,22 @@ export function PanelHandle({ step, onStep, stageRef, count, detail }: PanelHand
       return;
     }
     const target = nearestStep(heightAt(event.clientY, stage), stage.clientHeight);
-    drag.current = null;
     dragged.current = true;
-    delete stage.dataset.dragging;
-    // Si el paso no cambia, React no reescribe el estilo: se repone a mano.
-    stage.style.setProperty("--panel-h", PANEL_CSS[target]);
+    clearDrag(stage, PANEL_CSS[target]);
     onStep(target);
+  };
+
+  // Cancelar el gesto (el sistema se lo quita) vuelve al paso actual; no cambia de paso.
+  const cancel = () => {
+    const stage = stageRef.current;
+    if (stage) clearDrag(stage, PANEL_CSS[step]);
+    drag.current = null;
+  };
+
+  // Si el asa pierde la captura a mitad del arrastre, se limpia igual que al cancelar.
+  const lostCapture = () => {
+    if (drag.current?.moved) cancel();
+    else drag.current = null;
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -76,7 +94,8 @@ export function PanelHandle({ step, onStep, stageRef, count, detail }: PanelHand
       onPointerDown={start}
       onPointerMove={move}
       onPointerUp={end}
-      onPointerCancel={end}
+      onPointerCancel={cancel}
+      onLostPointerCapture={lostCapture}
       // El arrastre termina en un "click" que no debe cambiar otra vez la altura.
       onClick={(event) => (dragged.current && event.detail > 0 ? (dragged.current = false) : onStep(next))}
       onKeyDown={onKeyDown}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/components/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import type { RankingStatus } from "@/domain/rating/ranking";
@@ -65,7 +65,14 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
   const group = groupIds && !selected ? placed.filter((item) => groupIds.includes(item.slug)) : [];
   /** La ficha o la lista de una zona ocupan el panel. */
   const detail = selected !== null || group.length > 0;
-  const panelCss = selected ? `${DETAIL_HEIGHT}px` : PANEL_CSS[group.length > 0 ? "mid" : step];
+  // Sin resultados el aviso va dentro del panel: si está recogido, sube al paso medio para que se vea.
+  const panelStep: PanelStep = visible.length === 0 && step === "low" ? "mid" : step;
+  const panelCss = selected ? `${DETAIL_HEIGHT}px` : PANEL_CSS[group.length > 0 ? "mid" : panelStep];
+  // La respuesta de "Cerca de mí" llega después del clic: usa los filtros y locales vigentes en ese momento.
+  const latest = useRef({ restaurants, filters });
+  useEffect(() => {
+    latest.current = { restaurants, filters };
+  }, [restaurants, filters]);
   const markers = useMemo(
     () =>
       visible.flatMap((item) =>
@@ -86,6 +93,8 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
   const changeFilters = (next: MapFilters) => {
     setFilters(next);
     setGroupIds(null);
+    // Un encuadre pedido con los filtros anteriores ya no sirve: se olvida al cambiar.
+    setFocus(null);
     if (!filterRestaurants(restaurants, next).some((item) => item.slug === selectedId)) setSelectedId(null);
   };
 
@@ -142,14 +151,13 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         const location = { latitude: coords.latitude, longitude: coords.longitude };
+        const current = latest.current;
         setLocating(false);
-        setSelectedId(null);
-        setGroupIds(null);
         setUserLocation(location);
         setStep((stageRef.current?.clientHeight ?? 0) < SHORT_STAGE ? "low" : "mid");
         // Lejos de la ciudad no tiene sentido encuadrar ambos: se muestra dónde está la persona.
         const nearest = isInCochabamba(location)
-          ? listRestaurants(filterRestaurants(restaurants, filters), location)
+          ? listRestaurants(filterRestaurants(current.restaurants, current.filters), location)
               .flatMap((item) => (item.location ? [item.location] : []))
               .slice(0, NEAR_FRAMED)
           : [];
@@ -181,7 +189,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
     const floating = CREDITS_HEIGHT + (selected ? 0 : actions) + CLEARANCE;
     if (window.matchMedia(SIDE_QUERY).matches) return { ...PHONE_SIDES, top: SIDE_TOP, bottom: floating };
     // El panel puede estar animándose: cuenta el alto al que va, no el que tiene.
-    const panel = selected ? DETAIL_HEIGHT : panelHeight(step, stageRef.current?.clientHeight ?? 0);
+    const panel = selected ? DETAIL_HEIGHT : panelHeight(panelStep, stageRef.current?.clientHeight ?? 0);
     return { ...PHONE_SIDES, top: (controlsRef.current?.offsetHeight ?? 0) + CLEARANCE, bottom: panel + floating };
   };
 
@@ -194,7 +202,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
   const count = MAP_TEXT.count(visible.length);
   /** En celular flota sobre el mapa; si el mapa falla, va en la página. */
   const floating = !mapFailed;
-  const tall = floating && step === "high" && !detail;
+  const tall = floating && panelStep === "high" && !detail;
 
   return (
     <div
@@ -222,9 +230,12 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
             <h1 className="text-xl font-extrabold tracking-tight">{MAP_TEXT.title}</h1>
             <p aria-live="polite" className={cn("shrink-0 text-xs font-bold text-ink-muted", floating && "max-lg:hidden")}>{count}</p>
           </div>
-          <MapFiltersBar filters={filters} onChange={changeFilters}>
-            <NearMeButton onClick={findMe} locating={locating} className={cn("ml-auto", floating && "max-lg:hidden side:inline-flex")} />
-          </MapFiltersBar>
+          {/* En horizontal la ficha tapa los filtros: entonces no se ven ni reciben el foco. */}
+          <div className={cn("contents", floating && detail && "side:invisible")}>
+            <MapFiltersBar filters={filters} onChange={changeFilters}>
+              <NearMeButton onClick={findMe} locating={locating} className={cn("ml-auto", floating && "max-lg:hidden side:inline-flex")} />
+            </MapFiltersBar>
+          </div>
           {/* En horizontal los avisos van sobre el mapa, al lado de los filtros. */}
           <div className={cn("contents", floating && "side:absolute side:left-[calc(100%+0.5rem)] side:top-12 side:flex side:w-64 side:flex-col side:gap-1.5")}>
           {/* mr-14: en celular deja libre la columna del zoom. */}
@@ -236,8 +247,8 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
           {userLocation && !isInCochabamba(userLocation) ? (
             <p role="status" className={cn("pointer-events-auto rounded-xl border border-line bg-white px-3 py-2 text-[13px] font-semibold shadow-soft", floating && "max-lg:mr-14 side:mr-0")}>{MAP_TEXT.outside}</p>
           ) : null}
-          {/* Sin resultados, el aviso ocupa el lugar de la leyenda. */}
-          {floating && visible.length === 0 ? <div className="pointer-events-auto mr-14 lg:hidden side:mr-0">{emptyNotice}</div> : null}
+          {/* Sin resultados, en horizontal el aviso va al lado de los filtros. En celular va dentro del panel. */}
+          {floating && visible.length === 0 ? <div className="pointer-events-auto hidden side:block">{emptyNotice}</div> : null}
           {mapFailed || detail || step !== "low" || userLocation || locationError || visible.length === 0 ? null : <MapLegend className="lg:hidden side:hidden [@media(max-height:699px)]:hidden" />}
           </div>
         </div>
@@ -264,6 +275,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
                   setMapFailed(true);
                   setSelectedId(null);
                   setGroupIds(null);
+                  setFocus(null);
                 }}
                 // En celular los créditos suben con el panel y el zoom baja para no quedar bajo los filtros.
                 className={cn(
@@ -300,7 +312,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
         >
           {/* Al abrir la ficha la lista solo se oculta: al cerrarla sigue donde estaba. */}
           <div className={cn("contents", detail && "max-lg:invisible")}>
-            {floating ? <PanelHandle step={step} onStep={setStep} stageRef={stageRef} count={count} detail={userLocation ? MAP_TEXT.nearest : null} /> : null}
+            {floating ? <PanelHandle step={panelStep} onStep={setStep} stageRef={stageRef} count={count} detail={userLocation ? MAP_TEXT.nearest : null} /> : null}
             <p id="map-privacy" className={cn("px-3 pb-1.5 text-center text-[11px] leading-tight text-ink-muted", floating && "side:absolute side:-top-[6.5rem] side:left-[calc(100%+0.5rem)] side:w-48 side:rounded-lg side:bg-white/90 side:px-2 side:py-1 side:text-left side:shadow-soft", "lg:col-start-1 lg:row-start-2 lg:px-0 lg:pb-2 lg:pt-2 lg:text-right lg:text-xs")}>
               {MAP_TEXT.privacy}
             </p>
@@ -316,7 +328,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
                 <>
                   <h2 id="map-list-title" className="sr-only">{MAP_TEXT.listTitle}</h2>
                   {/* Con el mapa a la vista en celular, el aviso ya está sobre él. */}
-                  <div className={cn(floating && "max-lg:hidden")}>{emptyNotice}</div>
+                  <div className={cn(floating && "side:hidden")}>{emptyNotice}</div>
                 </>
               ) : (
                 <>

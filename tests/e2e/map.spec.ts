@@ -323,6 +323,30 @@ test.describe("panel de la lista en celular", () => {
   });
 });
 
+test.describe("celular sin resultados", () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test("el aviso y «Quitar filtros» se tocan aunque el panel esté alto", async ({ page }) => {
+    const empty = FOOD_CATEGORIES.find(
+      (category) => !entries.some((e) => e.restaurant.category === category && e.score.status === "ranked"),
+    );
+    test.skip(!empty, "Con los datos actuales toda comida tiene algún local en el ranking.");
+    await openMap(page);
+    await filters(page).getByRole("button", { name: CATEGORY_TEXT[empty!].name, exact: true }).click();
+    await onlyRanked(page).click();
+    await expect(page.getByText("Ningún local cumple esos filtros.").filter({ visible: true })).toBeVisible();
+
+    // Con el panel en su altura máxima el aviso tiene que quedar encima del panel.
+    await panelHandle(page).focus();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByRole("button", { name: "Recoger la lista" })).toBeVisible();
+    await page.getByRole("button", { name: "Quitar filtros" }).click();
+    await expectMarked(page, entries);
+    await expect(onlyRanked(page)).toHaveAttribute("aria-checked", "false");
+  });
+});
+
 test.describe("alto del mapa en celular", () => {
   const mapBox = async (page: Page) => (await page.locator(".maplibregl-map").boundingBox())!;
   const tabsTop = async (page: Page) =>
@@ -474,6 +498,63 @@ test.describe("Cerca de mí (US4)", () => {
     await openMap(page);
     await nearMe(page).click();
     await expect(page.getByRole("alert").filter({ hasText: "No pudimos saber dónde estás." })).toBeVisible();
+  });
+});
+
+test.describe("Cerca de mí con la respuesta tardía", () => {
+  // La respuesta de ubicación la manda la prueba: así puede cambiar un filtro o abrir una ficha mientras se busca.
+  async function holdLocation(page: Page) {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator.geolocation, "getCurrentPosition", {
+        configurable: true,
+        value: (ok: PositionCallback) => {
+          (window as unknown as { answerLocation?: PositionCallback }).answerLocation = ok;
+        },
+      });
+    });
+  }
+
+  async function answerLocation(page: Page, { latitude, longitude }: Coordinates) {
+    await page.evaluate(
+      ({ latitude, longitude }) => {
+        const answer = (window as unknown as { answerLocation?: PositionCallback }).answerLocation;
+        answer?.({
+          coords: { latitude, longitude, accuracy: 5 } as GeolocationCoordinates,
+          timestamp: Date.now(),
+        } as GeolocationPosition);
+      },
+      { latitude, longitude },
+    );
+  }
+
+  test("los cercanos se calculan con la comida que está puesta cuando llega la ubicación", async ({ page }) => {
+    const category = FOOD_CATEGORIES.find((item) => placed().filter((entry) => entry.restaurant.category === item).length >= 3);
+    test.skip(!category, "Hacen falta tres locales con ubicación de una misma comida.");
+    await holdLocation(page);
+    await openMap(page);
+    await nearMe(page).click();
+    await filters(page).getByRole("button", { name: CATEGORY_TEXT[category!].name, exact: true }).click();
+    await answerLocation(page, NEAR_POINT);
+
+    const nearest = placed()
+      .filter((entry) => entry.restaurant.category === category)
+      .sort((a, b) => meters(NEAR_POINT, a.location!) - meters(NEAR_POINT, b.location!))
+      .slice(0, 3);
+    // Cada marcador de los tres más cercanos de esa comida queda en la vista (aunque esté agrupado).
+    for (const { restaurant } of nearest) {
+      await expect(page.locator(`.maplibregl-marker button[data-ids~="${restaurant.slug}"]`).first()).toBeInViewport();
+    }
+  });
+
+  test("la ficha abierta sigue abierta cuando llega la ubicación", async ({ page }) => {
+    await holdLocation(page);
+    await openMap(page);
+    const { name } = placed()[0]!.restaurant;
+    await openSheetFromList(page, name);
+    await nearMe(page).click();
+    await answerLocation(page, NEAR_POINT);
+    await expect(page.getByRole("img", { name: "Tu ubicación" })).toBeAttached();
+    await expect(sheet(page).getByRole("heading", { name, exact: true })).toBeVisible();
   });
 });
 
