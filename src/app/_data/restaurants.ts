@@ -5,6 +5,7 @@ import type { ZoneSummary } from "@/application/restaurant/list-active-restauran
 import type { RatingCriterionKey } from "@/domain/rating/criteria";
 import { scoreDisplay, scoreToNumber, type RankingStatus, type ScoreDisplay } from "@/domain/rating/ranking";
 import type { FoodCategory } from "@/domain/restaurant/category";
+import type { Coordinates } from "@/domain/restaurant/location";
 import type { RouletteEntry } from "@/domain/restaurant/roulette";
 import { useCases } from "@/composition/container";
 
@@ -111,6 +112,44 @@ export async function getRouletteRestaurants(): Promise<RouletteRestaurantDto[]>
     score: score.score ? scoreToNumber(score.score) : null,
     ratingCount: score.voteCount,
     display: score.score ? scoreDisplay(score.score) : null,
+  }));
+}
+
+/** Etiqueta de caché de las ubicaciones del mapa: se invalida al guardar una. */
+export const RESTAURANT_LOCATIONS_CACHE_TAG = "restaurant-locations";
+
+export type MapRestaurantDto = {
+  slug: string;
+  name: string;
+  category: FoodCategory;
+  zone: string;
+  photoUrl: string | null;
+  mapsUrl: string | null;
+  /** Null si todavía no se cargó: sale en la lista, sin marcador. */
+  location: Coordinates | null;
+  rating: CatalogRatingDto;
+};
+
+/** Locales activos de todas las categorías para `/mapa`. Los filtros y la distancia se calculan en el cliente. */
+export async function getMapRestaurants(): Promise<MapRestaurantDto[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(RATINGS_CACHE_TAG, RESTAURANT_LOCATIONS_CACHE_TAG);
+  const entries = await useCases.listMapRestaurants();
+  return entries.map(({ restaurant, score, location }) => ({
+    slug: restaurant.slug,
+    name: restaurant.name,
+    category: restaurant.category,
+    zone: restaurant.zone,
+    photoUrl: restaurant.photoUrl,
+    mapsUrl: restaurant.mapsUrl,
+    location,
+    rating: {
+      status: score.status,
+      voteCount: score.voteCount,
+      position: score.position,
+      display: score.score ? scoreDisplay(score.score) : null,
+    },
   }));
 }
 

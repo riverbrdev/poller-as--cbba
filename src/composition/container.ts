@@ -27,6 +27,7 @@ import { createListActiveRestaurants } from "@/application/restaurant/list-activ
 import { createListCatalogRestaurants } from "@/application/restaurant/list-catalog-restaurants";
 import { createListAvailableCategories } from "@/application/restaurant/list-available-categories";
 import { createListRouletteRestaurants } from "@/application/restaurant/list-roulette-restaurants";
+import { createListMapRestaurants } from "@/application/restaurant/list-map-restaurants";
 import { createGetMyProfile } from "@/application/user/get-my-profile";
 import { createGetUserById } from "@/application/user/get-user-by-id";
 import { createRegisterWithPassword } from "@/application/user/register-with-password";
@@ -39,6 +40,7 @@ import { createDb } from "@/infrastructure/db/client";
 import { createDrizzleHelpfulVoteRepository } from "@/infrastructure/db/helpful-vote-repository";
 import { createDrizzlePanettoneVoteRepository } from "@/infrastructure/db/panettone-vote-repository";
 import { createDrizzleRatingRepository } from "@/infrastructure/db/rating-repository";
+import { createDrizzleRestaurantLocationRepository } from "@/infrastructure/db/restaurant-location-repository";
 import { createDrizzleRestaurantRepository } from "@/infrastructure/db/restaurant-repository";
 import { createDrizzleReviewRepository } from "@/infrastructure/db/review-repository";
 import { createDrizzleUserRepository } from "@/infrastructure/db/user-repository";
@@ -48,6 +50,7 @@ const db = createDb();
 const users = createDrizzleUserRepository(db);
 const restaurants = createDrizzleRestaurantRepository(db);
 const ratings = createDrizzleRatingRepository(db);
+const restaurantLocations = createDrizzleRestaurantLocationRepository(db);
 const reviews = createDrizzleReviewRepository(db);
 const helpfulVotes = createDrizzleHelpfulVoteRepository(db);
 const hasher = bcryptPasswordHasher;
@@ -77,6 +80,7 @@ export const useCases = {
   listCatalogRestaurants: createListCatalogRestaurants({ restaurants, ratings }),
   listAvailableCategories: createListAvailableCategories({ restaurants }),
   listRouletteRestaurants: createListRouletteRestaurants({ restaurants, ratings }),
+  listMapRestaurants: createListMapRestaurants({ restaurants, ratings, locations: restaurantLocations }),
   getRestaurantBySlug: createGetRestaurantBySlug({ restaurants }),
   getRestaurantDetail: createGetRestaurantDetail({ restaurants, ratings }),
   rateRestaurant: createRateRestaurant({ users, restaurants, ratings }),

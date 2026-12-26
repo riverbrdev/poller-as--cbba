@@ -6,6 +6,10 @@ import type {
   RestaurantRatingStats,
 } from "@/application/ports/rating-repository";
 import type { RestaurantRecord, RestaurantRepository } from "@/application/ports/restaurant-repository";
+import type {
+  RestaurantLocation,
+  RestaurantLocationRepository,
+} from "@/application/ports/restaurant-location-repository";
 import type { HelpfulVoteRepository } from "@/application/ports/helpful-vote-repository";
 import type { ReviewFilter, ReviewRepository, ReviewRow } from "@/application/ports/review-repository";
 import type {
@@ -139,6 +143,13 @@ export function createFakeRestaurantRepository(records: RestaurantRecord[]): Res
     listActive: async () => records,
     findActiveBySlug: async (slug) => records.find((record) => record.slug === slug) ?? null,
   };
+}
+
+/** Ubicaciones en memoria: `locations` son las de los locales activos que ya la tienen. */
+export function createFakeRestaurantLocationRepository(
+  locations: RestaurantLocation[] = [],
+): RestaurantLocationRepository {
+  return { listActive: async () => locations };
 }
 
 /** Reseña del fake: como la fila de la base, con el autor y los estados de moderación. */
