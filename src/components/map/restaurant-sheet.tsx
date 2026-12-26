@@ -17,7 +17,7 @@ type RestaurantSheetProps = {
   onClose: () => void;
 };
 
-/** Ficha del local elegido, sobre la parte baja del mapa. Se cierra con la X o con Escape. */
+/** Ficha del local elegido: en el panel (celular) o sobre el mapa (computadora). Se cierra con la X o con Escape. */
 export function RestaurantSheet({ restaurant, onClose }: RestaurantSheetProps) {
   const { slug, name, category, zone, photoUrl, rating, distance } = restaurant;
   const ref = useRef<HTMLDivElement>(null);
@@ -33,7 +33,7 @@ export function RestaurantSheet({ restaurant, onClose }: RestaurantSheetProps) {
       role="dialog"
       aria-labelledby="map-sheet-title"
       onKeyDown={(event) => event.key === "Escape" && onClose()}
-      className="absolute inset-x-2 bottom-9 z-10 rounded-2xl border border-line bg-white p-3 shadow-card-hover outline-none animate-in fade-in-0 slide-in-from-bottom-4 motion-reduce:animate-none sm:right-auto sm:w-[22rem]"
+      className="relative p-3 outline-none animate-in fade-in-0 slide-in-from-bottom-4 motion-reduce:animate-none lg:rounded-2xl lg:border lg:border-line lg:bg-white lg:shadow-card-hover"
     >
       <div className="flex gap-3">
         <span className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-photo-placeholder">

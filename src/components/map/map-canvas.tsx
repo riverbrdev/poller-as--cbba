@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { cn } from "@/components/lib/utils";
 import { COCHABAMBA_CENTER, type Coordinates } from "@/domain/restaurant/location";
-import { MAP_CANVAS_TEXT, MAPLIBRE_LOCALE } from "./messages";
+import { clusterPoints, framingPoints, splitZoom } from "./map-cluster";
+import { MAP_CANVAS_TEXT, MAP_TEXT, MAPLIBRE_LOCALE } from "./messages";
 import { BASE_MAP, MAP_TINTS } from "./tiles";
 
 export type MapMarker = {
@@ -20,17 +21,25 @@ export type MapMarker = {
   priority: number;
 };
 
-/** Sin `zoom`, se acerca hasta ver el local. */
-export type MapFocus = Coordinates & { zoom?: number };
+/** Un local (se acerca hasta verlo) o varios puntos que deben entrar en la vista. */
+export type MapFocus = Coordinates | { points: readonly Coordinates[] };
+
+/** Píxeles de cada lado tapados por lo que flota sobre el mapa, más un margen. */
+export type MapPadding = { top: number; bottom: number; left: number; right: number };
 
 type MapCanvasProps = {
   markers: readonly MapMarker[];
   selectedId?: string | null;
   onSelect: (id: string) => void;
-  /** Punto al que va el mapa. Cada objeto nuevo vuelve a centrar: guárdalo en estado. */
+  /** Adónde va el mapa. Cada objeto nuevo vuelve a moverlo: guárdalo en estado. */
   focus?: MapFocus | null;
-  /** Píxeles de abajo que tapa algo encima del mapa: el marcador elegido queda por encima. */
-  bottomInset?: number;
+  /**
+   * Lo que tapa el mapa ahora; se consulta en cada encuadre y al elegir un local. Con él, la vista
+   * se ajusta sola a los marcadores; sin él, el mapa no se mueve por su cuenta.
+   */
+  getPadding?: () => MapPadding;
+  /** Se tocó un grupo que ni acercando se separa. */
+  onGroup?: (ids: string[]) => void;
   userLocation?: Coordinates | null;
   /** El mapa no se puede mostrar (sin WebGL, sin librería o sin estilo): muestra la lista. */
   onError: () => void;
@@ -42,15 +51,27 @@ type Pin = { marker: Marker; element: HTMLDivElement };
 
 const INITIAL_ZOOM = 12.5;
 const FOCUS_ZOOM = 15.5;
+/** Más cerca que esto no se ayuda a separar marcadores. */
+const MAX_GROUP_ZOOM = 18;
+const MAX_FRAME_ZOOM = 15.5;
+/** Distancia en pantalla bajo la que dos marcadores de 44px se tapan. */
+const GROUP_RADIUS = 44;
+const GROUP_Z_INDEX = 4;
+/** Alto de mapa que siempre queda libre, aunque lo que flota pida más. */
+const MIN_FREE_HEIGHT = 150;
 /** Tiempo sin que llegue nada, con la pestaña a la vista, para dar el mapa por caído. */
 const LOAD_TIMEOUT_MS = 15_000;
 const SELECTED_Z_INDEX = 100;
 const USER_Z_INDEX = 99;
-const MARKER_MARGIN = 40;
 
-/** Cuánto subir el centro para que el punto quede en el hueco libre sobre lo que tapa abajo. */
-const liftFor = (map: MapLibreMap, inset: number) =>
-  Math.max(0, Math.min(inset / 2, map.getContainer().clientHeight / 2 - MARKER_MARGIN));
+const NO_PADDING: MapPadding = { top: 0, bottom: 0, left: 0, right: 0 };
+
+/** En pantallas bajas los márgenes se reducen en proporción. */
+function fitPadding(map: MapLibreMap, padding: MapPadding): MapPadding {
+  const height = map.getContainer().clientHeight;
+  const scale = Math.min(1, Math.max(0, height - MIN_FREE_HEIGHT) / (padding.top + padding.bottom));
+  return { ...padding, top: padding.top * scale, bottom: padding.bottom * scale };
+}
 
 const toLngLat = ({ latitude, longitude }: Coordinates): [number, number] => [longitude, latitude];
 
@@ -58,12 +79,31 @@ const toLngLat = ({ latitude, longitude }: Coordinates): [number, number] => [lo
  * Lienzo del mapa. MapLibre se descarga recién al montarlo. Los marcadores son botones HTML
  * pintados con portales, así se alcanzan con el teclado. El contenedor lo dimensiona quien lo usa.
  */
-export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 0, userLocation, onError, className }: MapCanvasProps) {
+export function MapCanvas({ markers, selectedId, onSelect, onGroup, focus, getPadding, userLocation, onError, className }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const pinsRef = useRef(new Map<string, Pin>());
   const [engine, setEngine] = useState<Engine | null>(null);
   const [elements, setElements] = useState<ReadonlyMap<string, HTMLDivElement>>(new Map());
   const reportError = useEffectEvent(onError);
+  const paddingNow = () => getPadding?.() ?? NO_PADDING;
+  const [zoom, setZoom] = useState(INITIAL_ZOOM);
+  const framedRef = useRef<string | null>(null);
+  /** Tras abrir un grupo con el teclado, el foco sigue en el local que lo encabezaba. */
+  const pendingFocusRef = useRef<string | null>(null);
+
+  // Lo que se pinta: locales sueltos y grupos. El elegido nunca entra en un grupo.
+  const items = useMemo(() => {
+    const groups = clusterPoints(markers.filter((item) => item.id !== selectedId), zoom, GROUP_RADIUS);
+    const byAnchor = new Map(groups.map((group) => [group.anchor.id, group.members]));
+    return markers.flatMap((item) => {
+      if (item.id === selectedId) return [{ ...item, members: [item] }];
+      const members = byAnchor.get(item.id);
+      if (!members) return [];
+      if (members.length === 1) return [{ ...item, members }];
+      const label = MAP_TEXT.group(members.length);
+      return [{ ...item, id: `group:${item.id}`, priority: GROUP_Z_INDEX, label, content: <GroupBadge count={members.length} />, members }];
+    });
+  }, [markers, selectedId, zoom]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -110,6 +150,7 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
         created.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
 
         watchFailures(created, fail, deadline);
+        created.on("zoomend", () => setZoom(created.getZoom()));
         created.once("style.load", () => {
           applyPalette(created, target);
           setEngine({ map: created, Marker: maplibre.Marker });
@@ -126,6 +167,7 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
     return () => {
       disposed = true;
       destroy();
+      framedRef.current = null;
       setEngine(null);
       setElements(new Map());
     };
@@ -135,13 +177,13 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
   useEffect(() => {
     if (!engine) return;
     const pins = pinsRef.current;
-    const wanted = new Set(markers.map((item) => item.id));
+    const wanted = new Set(items.map((item) => item.id));
     for (const [id, pin] of pins) {
       if (wanted.has(id)) continue;
       pin.marker.remove();
       pins.delete(id);
     }
-    for (const { id, location, priority } of markers) {
+    for (const { id, location, priority } of items) {
       let pin = pins.get(id);
       if (pin) {
         pin.marker.setLngLat(toLngLat(location));
@@ -155,29 +197,79 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
     }
     // Los nodos los crea MapLibre fuera de React: hay que guardarlos para poder pintar dentro.
     setElements(new Map(Array.from(pins, ([id, pin]) => [id, pin.element])));
-  }, [engine, markers, selectedId]);
+  }, [engine, items, selectedId]);
 
-  useEffect(() => {
-    if (!engine || !focus) return;
+  const frame = useEffectEvent((points: readonly Coordinates[], animate: boolean) => {
+    if (!engine) return;
+    const camera = cameraFor(engine.map, points, paddingNow(), MAX_FRAME_ZOOM);
+    if (!camera) return;
     // MapLibre salta sin animar si el dispositivo pide reducir movimiento.
+    if (animate) engine.map.easeTo(camera);
+    else engine.map.jumpTo(camera);
+  });
+
+  // La vista inicial y cada cambio de filtros encuadran lo visible. Con ubicación manda "Cerca de mí".
+  const frameVisible = useEffectEvent(() => {
+    if (!getPadding || userLocation || selectedId || markers.length === 0) return;
+    frame(framingPoints(markers.map((item) => item.location)), framedRef.current !== null);
+  });
+  const visibleKey = markers.map((item) => item.id).join(" ");
+  useEffect(() => {
+    if (!engine || visibleKey === framedRef.current) return;
+    frameVisible();
+    framedRef.current = visibleKey;
+  }, [engine, visibleKey]);
+
+  const goTo = useEffectEvent((target: MapFocus) => {
+    if (!engine) return;
+    if ("points" in target) {
+      frame(target.points, true);
+      return;
+    }
+    const { top, bottom } = fitPadding(engine.map, paddingNow());
     engine.map.easeTo({
-      center: toLngLat(focus),
-      zoom: focus.zoom ?? Math.max(engine.map.getZoom(), FOCUS_ZOOM),
-      offset: [0, focus.zoom === undefined ? -liftFor(engine.map, bottomInset) : 0],
+      center: toLngLat(target),
+      zoom: Math.max(engine.map.getZoom(), FOCUS_ZOOM),
+      offset: [0, (top - bottom) / 2],
     });
-  }, [engine, focus, bottomInset]);
+  });
+  useEffect(() => {
+    if (focus) goTo(focus);
+  }, [engine, focus]);
 
   // Si lo que se abre abajo taparía al marcador tocado, el mapa se desliza.
   const revealSelected = useEffectEvent((id: string) => {
     const target = markers.find((item) => item.id === id);
     if (!engine || !target || engine.map.isMoving()) return;
     const { y } = engine.map.project(toLngLat(target.location));
-    const lowest = engine.map.getContainer().clientHeight - bottomInset;
-    if (y > lowest) engine.map.panBy([0, y - Math.max(lowest, MARKER_MARGIN)]);
+    const { top, bottom } = fitPadding(engine.map, paddingNow());
+    const lowest = engine.map.getContainer().clientHeight - bottom;
+    if (y > lowest || y < top) engine.map.panBy([0, y - (top + lowest) / 2]);
   });
   useEffect(() => {
     if (selectedId) revealSelected(selectedId);
   }, [selectedId]);
+
+  const openGroup = (members: readonly MapMarker[], button: HTMLButtonElement) => {
+    if (!engine) return;
+    const locations = members.map((item) => item.location);
+    const needed = splitZoom(locations, GROUP_RADIUS) + 0.2;
+    const camera = needed > MAX_GROUP_ZOOM ? undefined : cameraFor(engine.map, locations, paddingNow(), MAX_GROUP_ZOOM);
+    if (!camera) {
+      onGroup?.(members.map((item) => item.id));
+      return;
+    }
+    if (document.activeElement === button) pendingFocusRef.current = members[0]!.id;
+    engine.map.easeTo({ ...camera, zoom: Math.min(MAX_GROUP_ZOOM, Math.max(camera.zoom ?? needed, needed)) });
+  };
+
+  useEffect(() => {
+    const id = pendingFocusRef.current;
+    const button = id ? containerRef.current?.querySelector<HTMLButtonElement>(`[data-ids~="${id}"]`) : null;
+    if (!button || (document.activeElement && document.activeElement !== document.body)) return;
+    pendingFocusRef.current = null;
+    button.focus({ preventScroll: true });
+  }, [elements]);
 
   useEffect(() => {
     if (!engine || !userLocation) return;
@@ -217,15 +309,16 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
           {MAP_CANVAS_TEXT.loading}
         </p>
       )}
-      {markers.map(({ id, location, label, content }) => {
+      {items.map(({ id, location, label, content, members }) => {
         const element = elements.get(id);
         if (!element) return null;
         return createPortal(
           <button
             type="button"
             aria-label={label}
-            aria-pressed={id === selectedId}
-            onClick={() => onSelect(id)}
+            aria-pressed={members.length > 1 ? undefined : id === selectedId}
+            data-ids={members.map((item) => item.id).join(" ")}
+            onClick={(event) => (members.length > 1 ? openGroup(members, event.currentTarget) : onSelect(id))}
             onFocus={() => reveal(location)}
             className={cn(
               "grid min-h-11 min-w-11 cursor-pointer place-items-center rounded-full transition-transform motion-reduce:transition-none",
@@ -240,6 +333,28 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 
         );
       })}
     </div>
+  );
+}
+
+function GroupBadge({ count }: { count: number }) {
+  return (
+    <span aria-hidden="true" className="grid size-11 place-items-center rounded-full border-[3px] border-brand-dark bg-white text-base font-extrabold tabular-nums text-ink shadow-card-hover">
+      {count}
+    </span>
+  );
+}
+
+/** Centro y zoom para que los puntos entren en el hueco que dejan los márgenes. */
+function cameraFor(map: MapLibreMap, points: readonly Coordinates[], padding: MapPadding, maxZoom: number) {
+  if (points.length === 0) return undefined;
+  const longitudes = points.map((point) => point.longitude);
+  const latitudes = points.map((point) => point.latitude);
+  return map.cameraForBounds(
+    [
+      [Math.min(...longitudes), Math.min(...latitudes)],
+      [Math.max(...longitudes), Math.max(...latitudes)],
+    ],
+    { maxZoom, padding: fitPadding(map, padding) },
   );
 }
 

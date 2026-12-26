@@ -48,7 +48,8 @@ export function markerLabel({ name, rating }: MapRestaurant): string {
     : MAP_TEXT.markerVoting(name, rating.display.text);
 }
 
-export function MapLegend() {
+/** En celular va en una sola línea; en computadora, en columna sobre el mapa. */
+export function MapLegend({ className }: { className?: string }) {
   const items: [RankingStatus, string][] = [
     ["ranked", MAP_TEXT.legendRanked],
     ["voting", MAP_TEXT.legendVoting],
@@ -57,7 +58,10 @@ export function MapLegend() {
   return (
     <ul
       aria-label={MAP_TEXT.legendLabel}
-      className="pointer-events-none absolute left-2 top-2 space-y-1 rounded-xl border border-line bg-white/95 px-2 py-1.5 text-[11px] font-bold text-ink shadow-soft"
+      className={cn(
+        "pointer-events-none flex w-fit gap-x-3 gap-y-1 rounded-xl border border-line bg-white/95 px-2 py-1 text-[11px] font-bold text-ink shadow-soft lg:flex-col lg:py-1.5",
+        className,
+      )}
     >
       {items.map(([status, label]) => (
         <li key={status} className="flex items-center gap-1.5">
