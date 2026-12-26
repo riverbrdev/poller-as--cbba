@@ -1,8 +1,8 @@
 // Ubicación de cada local del seed (spec 004).
 // Pollerías: punto del lugar (!3d!4d) de la cabecera Location de su enlace corto, leído el 2026-12-26.
-// Hamburguesas y pizzas: se leen de su mapsUrl.
-import { parseLocationInput, type Coordinates } from "../../../domain/restaurant/location.ts";
-import { foodRestaurants } from "./food-categories-data.ts";
+// Hamburguesas y pizzas: coordenadas independientes del enlace de Google Maps.
+import type { Coordinates } from "../../../domain/restaurant/location.ts";
+import { foodRestaurantLocations } from "./food-categories-data.ts";
 
 const chickenLocations: Readonly<Record<string, Coordinates>> = {
   "lolo-chicken": { latitude: -17.387157, longitude: -66.1582267 },
@@ -26,13 +26,7 @@ const chickenLocations: Readonly<Record<string, Coordinates>> = {
   "ricono": { latitude: -17.391539, longitude: -66.152382 },
 };
 
-function locationFromMapsUrl(slug: string, mapsUrl: string): Coordinates {
-  const parsed = parseLocationInput(mapsUrl);
-  if (parsed.kind !== "coordinates") throw new Error(`Sin coordenadas legibles: ${slug}`);
-  return parsed.location;
-}
-
 export const restaurantLocations: Readonly<Record<string, Coordinates>> = {
   ...chickenLocations,
-  ...Object.fromEntries(foodRestaurants.map((r) => [r.slug, locationFromMapsUrl(r.slug, r.mapsUrl)])),
+  ...foodRestaurantLocations,
 };

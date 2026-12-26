@@ -3,6 +3,7 @@
 //   pnpm db:seed:food:load        inserta ocultos y completa fotos vacías; repetirlo no duplica
 //   pnpm db:seed:food:publish     pasa a activos los 13, todos o ninguno
 //   pnpm db:seed:food:unpublish   vuelta atrás: los vuelve a ocultar
+//   pnpm db:seed:food:map-links   actualiza solo los enlaces de las hamburgueserías
 // Exige SEED_EXPECTED_DB_HOST (host exacto de DATABASE_URL). No acepta URLs por argumento.
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { createDb } from "../client.ts";
@@ -10,7 +11,7 @@ import { checkDbHost } from "../safe-host.ts";
 import { restaurants } from "../schema.ts";
 import { foodRestaurants, inspectCatalog, publishBlockers } from "./food-categories-data.ts";
 
-const USAGE = "Uso: check | load | publish | unpublish";
+const USAGE = "Uso: check | load | publish | unpublish | map-links";
 
 function fail(message: string): never {
   console.error(message);
@@ -146,7 +147,29 @@ async function unpublish() {
   console.log(`Ocultados: ${hidden.length} locales.`);
 }
 
-const commands: Record<string, () => Promise<void>> = { check, load, publish, unpublish };
+/** Actualiza los enlaces de hamburgueserías ya cargadas, sin tocar sus demás datos. */
+async function updateBurgerMapLinks() {
+  const burgers = foodRestaurants.filter((r) => r.category === "burger");
+  const links = sql.join(burgers.map(({ slug, mapsUrl }) => sql`(${slug}::text, ${mapsUrl}::text)`), sql`, `);
+  const result = await db.execute(sql`
+    with links(slug, maps_url) as (values ${links}),
+    ready as (
+      select ${restaurants.id}, links.maps_url from ${restaurants}
+      join links on ${restaurants.slug} = links.slug
+      where ${restaurants.category} = 'burger'
+      for update of ${restaurants}
+    )
+    update ${restaurants} set maps_url = ready.maps_url
+    from ready
+    where ${restaurants.id} = ready.id
+      and (select count(*) from ready) = ${burgers.length}
+    returning ${restaurants.slug}
+  `);
+  if (result.rows.length !== burgers.length) fail("No se actualizó ningún enlace: faltan hamburgueserías o su categoría no coincide.");
+  console.log(`Enlaces de Google Maps guardados: ${result.rows.length}.`);
+}
+
+const commands: Record<string, () => Promise<void>> = { check, load, publish, unpublish, "map-links": updateBurgerMapLinks };
 const command = mode !== undefined && Object.hasOwn(commands, mode) ? commands[mode] : undefined;
 if (!command || extra.length > 0) fail(USAGE);
 

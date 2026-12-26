@@ -20,6 +20,7 @@
     "db:seed:food:load": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/food-categories.ts load",
     "db:seed:food:publish": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/food-categories.ts publish",
     "db:seed:food:unpublish": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/food-categories.ts unpublish",
+    "db:seed:food:map-links": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/food-categories.ts map-links",
     "test:e2e": "playwright test",
     "db:seed:locations:check": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/load-locations.ts check",
     "db:seed:locations:load": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/load-locations.ts load"
