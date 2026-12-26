@@ -33,9 +33,14 @@ test.describe("barra de pestañas en celular", () => {
 
   test("se esconde mientras se escribe en el buscador", async ({ page }) => {
     await page.goto("/ranking");
-    await page.getByRole("searchbox", { name: "Buscar pollería, zona o dirección" }).focus();
+    const search = page.getByRole("searchbox", { name: "Buscar pollería, zona o dirección" });
 
-    await expect(page.getByRole("navigation", TAB_BAR)).toBeHidden();
+    // La barra escucha el foco recién al hidratar: si el foco llega antes, se vuelve a enfocar.
+    await expect(async () => {
+      await search.blur();
+      await search.focus();
+      await expect(page.getByRole("navigation", TAB_BAR)).toBeHidden({ timeout: 500 });
+    }).toPass();
   });
 
   test("no aparece en la pantalla de calificar", async ({ page }) => {

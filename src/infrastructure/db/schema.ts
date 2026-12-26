@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
-import { PANETTONE_SLUGS } from "@/domain/panettone/choices";
+// Rutas relativas con extensión: `pnpm db:seed` corre este archivo con Node, que no conoce el alias "@/".
+import { PANETTONE_SLUGS } from "../../domain/panettone/choices.ts";
+import { FOOD_CATEGORIES } from "../../domain/restaurant/category.ts";
 import {
   type AnyPgColumn,
   check,
@@ -21,6 +23,7 @@ import {
 
 export const userRole = pgEnum("user_role", ["user", "admin"]);
 export const restaurantStatus = pgEnum("restaurant_status", ["active", "hidden"]);
+export const foodCategory = pgEnum("food_category", FOOD_CATEGORIES);
 export const ratingStatus = pgEnum("rating_status", ["visible", "hidden"]);
 export const suggestionStatus = pgEnum("suggestion_status", ["pending", "approved", "rejected"]);
 export const reportStatus = pgEnum("report_status", ["open", "resolved"]);
@@ -71,6 +74,7 @@ export const restaurants = pgTable(
     mapsUrl: text("maps_url"),
     photoUrl: text("photo_url"),
     status: restaurantStatus("status").notNull().default("active"),
+    category: foodCategory("category").notNull().default("chicken"),
     createdAt,
   },
   (table) => [index("restaurants_zone_idx").on(table.zone)],

@@ -1,16 +1,19 @@
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
-import { getActiveRestaurants } from "@/app/_data/restaurants";
+import { getActiveRestaurants, getAvailableCategories } from "@/app/_data/restaurants";
 import { SITE_ORIGIN } from "@/app/_lib/seo";
+import { rankingHref, RANKING_HREF, restaurantHref, ROULETTE_HREF } from "@/components/navigation/routes";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";
   cacheLife("hours");
-  const { restaurants } = await getActiveRestaurants();
-  // Solo páginas públicas. No inventamos lastModified sin una fecha real de actualización.
+  const [{ restaurants }, categories] = await Promise.all([getActiveRestaurants(), getAvailableCategories()]);
+  // Solo páginas públicas y con locales activos. No inventamos lastModified sin una fecha real de actualización.
+  const rankings = new Set([RANKING_HREF, ...categories.map(rankingHref)]);
   return [
     { url: `${SITE_ORIGIN}/` },
-    { url: `${SITE_ORIGIN}/ranking` },
-    ...restaurants.map(({ slug }) => ({ url: `${SITE_ORIGIN}/polleria/${encodeURIComponent(slug)}` })),
+    ...[...rankings].map((path) => ({ url: `${SITE_ORIGIN}${path}` })),
+    { url: `${SITE_ORIGIN}${ROULETTE_HREF}` },
+    ...restaurants.map((restaurant) => ({ url: `${SITE_ORIGIN}${restaurantHref(restaurant)}` })),
   ];
 }

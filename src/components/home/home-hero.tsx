@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ArrowRight, ListChecks } from "lucide-react";
 import { cn } from "@/components/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
-import { HERO_TEXT, VERSUS_TEXT } from "./messages";
+import { FoodAccessList, RouletteEntryLink, type FoodAccess } from "./food-access";
+import { FOOD_HOME_TEXT, HERO_TEXT, VERSUS_TEXT } from "./messages";
 
 export type HeroLogo = { name: string; slug: string; photoUrl: string };
 
@@ -16,6 +17,8 @@ type HomeHeroProps = {
   logos: HeroLogo[];
   /** Las dos pollerías del Versus: su casilla reemplaza a la de "¿Tu favorita?". */
   duel?: { left: HeroLogo; right: HeroLogo } | null;
+  /** Con más de una comida, la portada pregunta qué comer y muestra un acceso por cada una. */
+  foods: FoodAccess[];
 };
 
 export const HERO_LOGO_COUNT = 5;
@@ -30,7 +33,8 @@ const tileEnter =
   "motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-500 motion-safe:[animation-fill-mode:backwards]";
 const tileDelay = (index: number): CSSProperties => ({ animationDelay: `${250 + index * 90}ms` });
 
-export function HomeHero({ restaurantCount, zoneCount, criteriaCount, logos, duel }: HomeHeroProps) {
+export function HomeHero({ restaurantCount, zoneCount, criteriaCount, logos, duel, foods }: HomeHeroProps) {
+  const manyFoods = foods.length > 1;
   const tiles = logos.slice(0, HERO_LOGO_COUNT);
   const favoriteAt = Math.min(FAVORITE_TILE_POSITION, tiles.length);
   const specialTile = (key?: string) =>
@@ -45,7 +49,7 @@ export function HomeHero({ restaurantCount, zoneCount, criteriaCount, logos, due
           </p>
           <h1 id="hero-title" className="mt-5 font-extrabold tracking-tight">
             <span className="block max-w-2xl text-[1.875rem] leading-[1.1] text-balance sm:text-5xl lg:text-[2.5rem] xl:text-5xl">
-              {HERO_TEXT.titleStart}
+              {manyFoods ? FOOD_HOME_TEXT.titleStart : HERO_TEXT.titleStart}
             </span>
             <span className="mt-1 block text-[clamp(4.5rem,24vw,8rem)] leading-[0.95] tracking-tighter text-brand lg:text-[6.5rem] xl:text-[8rem]">
               <span className="relative inline-block">
@@ -55,24 +59,39 @@ export function HomeHero({ restaurantCount, zoneCount, criteriaCount, logos, due
               {HERO_TEXT.titleEnd}
             </span>
           </h1>
-          <p className="mt-7 max-w-xl text-base leading-7 text-ink-muted sm:text-lg sm:leading-8">{HERO_TEXT.lead}</p>
+          {manyFoods ? (
+            <>
+              <p className="mb-5 mt-6 max-w-xl text-base leading-7 text-ink-muted sm:text-lg sm:leading-8">{FOOD_HOME_TEXT.lead}</p>
+              <FoodAccessList items={foods} />
+              <div className="mt-3">
+                <RouletteEntryLink />
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mt-7 max-w-xl text-base leading-7 text-ink-muted sm:text-lg sm:leading-8">{HERO_TEXT.lead}</p>
 
-          <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-3 text-sm sm:gap-x-6">
-            <Fact value={restaurantCount} label={HERO_TEXT.restaurants(restaurantCount)} />
-            <Fact value={zoneCount} label={HERO_TEXT.zones(zoneCount)} />
-            <Fact value={criteriaCount} label={HERO_TEXT.criteria} />
-          </ul>
+              <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-3 text-sm sm:gap-x-6">
+                <Fact value={restaurantCount} label={HERO_TEXT.restaurants(restaurantCount)} />
+                <Fact value={zoneCount} label={HERO_TEXT.zones(zoneCount)} />
+                <Fact value={criteriaCount} label={HERO_TEXT.criteria} />
+              </ul>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/ranking" className={cn(buttonVariants({ variant: "brand", size: "touch-lg" }))}>
-              {HERO_TEXT.primaryAction}
-              <ArrowRight aria-hidden="true" />
-            </Link>
-            <a href="#metodologia" className={cn(buttonVariants({ variant: "brand-outline", size: "touch-lg" }))}>
-              <ListChecks aria-hidden="true" />
-              {HERO_TEXT.secondaryAction}
-            </a>
-          </div>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link href="/ranking" className={cn(buttonVariants({ variant: "brand", size: "touch-lg" }))}>
+                  {HERO_TEXT.primaryAction}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+                <a href="#metodologia" className={cn(buttonVariants({ variant: "brand-outline", size: "touch-lg" }), "max-sm:hidden")}>
+                  <ListChecks aria-hidden="true" />
+                  {HERO_TEXT.secondaryAction}
+                </a>
+              </div>
+              <div className="mt-3 sm:max-w-sm">
+                <RouletteEntryLink />
+              </div>
+            </>
+          )}
         </div>
 
         {tiles.length > 0 ? (

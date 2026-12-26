@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   RATING_CRITERIA,
+  criteriaFor,
   isValidComment,
   isValidScore,
   normalizeComment,
@@ -79,6 +80,25 @@ describe("comentario", () => {
     expect(isValidComment("a".repeat(280))).toBe(true);
     expect(isValidComment("a".repeat(281))).toBe(false);
     expect(isValidComment(null)).toBe(true);
+  });
+});
+
+describe("criteriaFor", () => {
+  const titles = (category: "chicken" | "burger" | "pizza") => criteriaFor(category).map((criterion) => criterion.title);
+
+  it("pollo conserva sus textos", () => {
+    expect(titles("chicken")).toEqual(["Sabor y crocancia", "Cantidad y porción", "Atención y rapidez", "Local"]);
+    expect(criteriaFor("chicken").map((criterion) => criterion.shortTitle)).toEqual(["Sabor", "Porción", "Atención", "Local"]);
+    expect(criteriaFor("chicken")).toBe(RATING_CRITERIA);
+  });
+
+  it("hamburguesa y pizza tienen sus propios textos", () => {
+    expect(titles("burger")).toEqual(["Sabor y jugosidad", "Tamaño y porción", "Atención y rapidez", "Limpieza y lugar"]);
+    expect(titles("pizza")).toEqual(["Sabor y masa", "Tamaño e ingredientes", "Atención y rapidez", "Local"]);
+  });
+
+  it.each(["chicken", "burger", "pizza"] as const)("%s usa las mismas claves en el mismo orden", (category) => {
+    expect(criteriaFor(category).map((criterion) => criterion.key)).toEqual(["flavor", "portion", "service", "place"]);
   });
 });
 

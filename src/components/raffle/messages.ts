@@ -15,6 +15,7 @@ export const RAFFLE_ERROR_TEXT = {
 export type RaffleErrorCode = keyof typeof RAFFLE_ERROR_TEXT;
 
 export const RAFFLE_TEXT = {
+  backToRanking: "Volver al ranking",
   status: {
     pendingTitle: "Casi listo: falta confirmar tu participación",
     confirmedTitle: "¡Participación confirmada!",
@@ -56,8 +57,6 @@ export const RAFFLE_TEXT = {
     submitPending: "Enviando…",
     privacy: "Usamos tus datos solo para este sorteo. Solo los administradores de ComiDeli pueden verlos.",
     registeredTitle: "Recibimos tu inscripción",
-    registeredBody: "Aún no cuenta: te faltan los dos pasos de abajo.",
-    registeredCta: "Ver mis pasos",
     tiktok: "Ver resultados en TikTok",
   },
   requirements: {
@@ -79,9 +78,6 @@ export const RAFFLE_TEXT = {
   guide: {
     title: "3 pasos para participar",
     warning: "Sin los pasos 2 y 3 tu participación no cuenta.",
-    afterTitle: "Ahora faltan 2 pasos",
-    afterWarning: "Sin ellos tu participación no cuenta.",
-    afterCta: "Ir a calificar",
   },
   notice: {
     regionLabel: "Estado del sorteo",

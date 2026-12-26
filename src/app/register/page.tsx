@@ -9,7 +9,7 @@ import { RegisterForm } from "@/components/auth/register-form";
 import { safeCallbackPath } from "@/domain/user/access";
 
 const TITLE = "Crea tu cuenta";
-const DESCRIPTION = "Elige tu nombre y empieza a calificar pollerías.";
+const DESCRIPTION = "Elige tu nombre y empieza a calificar.";
 
 export const metadata: Metadata = {
   title: TITLE,

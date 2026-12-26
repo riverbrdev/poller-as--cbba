@@ -1,4 +1,9 @@
+import type { FoodCategory } from "../restaurant/category";
+
 /** Premio del sorteo: 100 pollos, uno por persona, con 48 horas para reclamarlo. */
+/** El sorteo es de pollos: solo cuentan las calificaciones de locales de esta categoría (spec 006, FR-013). */
+export const RAFFLE_CATEGORY: FoodCategory = "chicken";
+
 export const RAFFLE_PRIZE_COUNT = 100;
 export const RAFFLE_CLAIM_HOURS = 48;
 

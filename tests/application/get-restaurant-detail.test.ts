@@ -6,7 +6,7 @@ import { compareScores, rankRestaurants } from "@/domain/rating/ranking";
 import { createFakeRatingRepository, createFakeRestaurantRepository } from "./fakes";
 
 function restaurant(id: string, slug: string): RestaurantRecord {
-  return { id, name: `Pollería ${id}`, slug, zone: "Centro", address: "Calle 1", mapsUrl: null, photoUrl: null };
+  return { id, name: `Pollería ${id}`, slug, zone: "Centro", address: "Calle 1", mapsUrl: null, photoUrl: null, category: "chicken" };
 }
 
 const kingdom = restaurant("r1", "kingdom");

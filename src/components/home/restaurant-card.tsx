@@ -2,11 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { MapPin, SquarePen, UtensilsCrossed } from "lucide-react";
 import { cn } from "@/components/lib/utils";
+import { restaurantHref } from "@/components/navigation/routes";
 import { buttonVariants } from "@/components/ui/button";
+import type { FoodCategory } from "@/domain/restaurant/category";
 import { CARD_TEXT } from "./messages";
 import { RankingPositionBadge, RestaurantScore, type CardRating } from "./restaurant-score";
 
-/** Lo que la tarjeta necesita de una pollería. `photoUrl` y `mapsUrl` son opcionales en la BD. */
+/** Lo que la tarjeta necesita de un local. `photoUrl` y `mapsUrl` son opcionales en la BD. */
 export type RestaurantCardData = {
   name: string;
   slug: string;
@@ -14,6 +16,7 @@ export type RestaurantCardData = {
   address: string;
   photoUrl: string | null;
   mapsUrl: string | null;
+  category: FoodCategory;
   rating: CardRating;
 };
 
@@ -27,9 +30,9 @@ type RestaurantCardProps = {
  * Desde sm: el logo grande a la izquierda y a su lado zona, nombre, dirección, la nota y las acciones.
  */
 export function RestaurantCard({ restaurant }: RestaurantCardProps) {
-  const detailHref = `/polleria/${restaurant.slug}`;
+  const detailHref = restaurantHref(restaurant);
   return (
-    <article className="group flex h-full gap-3 rounded-2xl border border-line bg-white p-2.5 shadow-card transition-[translate,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:gap-4 sm:p-4">
+    <article className="group flex h-full gap-2.5 rounded-2xl border border-line bg-white p-2.5 shadow-card transition-[translate,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:gap-4 sm:p-4">
       {/* La foto también lleva al detalle; fuera del orden de tabulación porque el nombre ya es el enlace accesible. */}
       <Link
         href={detailHref}
@@ -63,7 +66,7 @@ export function RestaurantCard({ restaurant }: RestaurantCardProps) {
           <MapPin size={12} className="shrink-0" aria-hidden="true" />
           <span className="truncate">{restaurant.zone}</span>
         </p>
-        <h3 className="col-start-1 row-start-1 line-clamp-1 self-center text-base font-extrabold leading-snug transition-colors group-hover:text-brand-ink sm:col-span-2 sm:row-start-2 sm:mt-2 sm:line-clamp-2 sm:text-lg">
+        <h3 className="col-start-1 row-start-1 line-clamp-2 self-center text-base font-extrabold leading-snug transition-colors group-hover:text-brand-ink sm:col-span-2 sm:row-start-2 sm:mt-2 sm:text-lg">
           <Link
             href={detailHref}
             className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
@@ -81,7 +84,7 @@ export function RestaurantCard({ restaurant }: RestaurantCardProps) {
           aria-label={CARD_TEXT.rateLabel(restaurant.name)}
           className={cn(
             buttonVariants({ variant: "brand-soft", size: "touch" }),
-            "col-start-2 row-start-3 mt-1.5 px-3 sm:col-start-1 sm:row-start-5 sm:mt-3 sm:w-full sm:self-end",
+            "col-start-2 row-start-3 mt-1.5 px-2.5 sm:col-start-1 sm:row-start-5 sm:mt-3 sm:w-full sm:self-end",
           )}
         >
           <SquarePen aria-hidden="true" className="hidden sm:block" />

@@ -38,12 +38,12 @@ export function RestaurantDetailHero({ name, zone, address, photoUrl, mapsUrl, b
           <div className="flex flex-wrap gap-1.5">
             <span
               className={cn(
-                "inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold",
+                "inline-flex max-w-full items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-bold",
                 ranked ? "bg-brand-dark text-white" : "bg-surface-soft text-ink-muted",
               )}
             >
               {ranked ? <Trophy size={12} className="shrink-0" aria-hidden="true" /> : null}
-              <span className="truncate">{badge}</span>
+              <span className="min-w-0">{badge}</span>
             </span>
             <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand-ink">
               <MapPin size={12} className="shrink-0" aria-hidden="true" />

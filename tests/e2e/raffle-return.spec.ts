@@ -50,7 +50,8 @@ async function joinRaffle(userId: string) {
 }
 
 async function restaurantSlugs(count: number) {
-  const { restaurants } = await listActive();
+  // Solo pollerías: las otras comidas no cuentan para el sorteo.
+  const { restaurants } = await listActive("chicken");
   if (restaurants.length < count) throw new Error(`La base necesita al menos ${count} pollerías`);
   return (index: number) => restaurants[index]!.slug;
 }
@@ -145,7 +146,9 @@ test("calificó sin inscripción, se inscribe después y vuelve atrás: no salta
   // Al centro: pegado al borde, la barra de pestañas fija tapa el botón.
   await join.evaluate((button) => button.scrollIntoView({ block: "center", behavior: "instant" }));
   await join.click();
-  await expect(page.getByText("Recibimos tu inscripción").filter({ visible: true })).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole("heading", { name: /Participación confirmada|falta confirmar/ }).filter({ visible: true }),
+  ).toBeVisible({ timeout: 15_000 });
 
   await page.goBack();
 

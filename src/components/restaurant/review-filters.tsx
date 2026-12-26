@@ -5,7 +5,7 @@ import { REVIEW_TEXT } from "./messages";
 import { reviewsHref } from "./review-query";
 
 type ReviewFiltersProps = {
-  slug: string;
+  basePath: string;
   active: ReviewFilter;
   counts: ReviewCounts;
   pageSize: number;
@@ -20,7 +20,7 @@ const chipClass = (active: boolean) =>
   );
 
 /** Chips de filtro como enlaces: funcionan sin JavaScript y se pueden compartir. Cambiar de filtro vuelve a la primera tanda. */
-export function ReviewFilters({ slug, active, counts, pageSize }: ReviewFiltersProps) {
+export function ReviewFilters({ basePath, active, counts, pageSize }: ReviewFiltersProps) {
   const filters: { filter: ReviewFilter; label: string }[] = [
     { filter: "all", label: REVIEW_TEXT.all(counts.all) },
     { filter: "featured", label: REVIEW_TEXT.featured },
@@ -35,7 +35,7 @@ export function ReviewFilters({ slug, active, counts, pageSize }: ReviewFiltersP
       {filters.map(({ filter, label }) => (
         <Link
           key={filter}
-          href={reviewsHref(slug, filter, pageSize, pageSize)}
+          href={reviewsHref(basePath, filter, pageSize, pageSize)}
           scroll={false}
           aria-current={filter === active ? "page" : undefined}
           className={chipClass(filter === active)}

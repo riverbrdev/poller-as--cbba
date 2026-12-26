@@ -1,4 +1,6 @@
-/** Pollería tal como la devuelve el repositorio. `mapsUrl` y `photoUrl` son opcionales en la BD (SPEC §3). */
+import type { FoodCategory } from "@/domain/restaurant/category";
+
+/** Local tal como la devuelve el repositorio. `mapsUrl` y `photoUrl` son opcionales en la BD (SPEC §3). */
 export type RestaurantRecord = {
   id: string;
   name: string;
@@ -7,6 +9,7 @@ export type RestaurantRecord = {
   address: string;
   mapsUrl: string | null;
   photoUrl: string | null;
+  category: FoodCategory;
 };
 
 /** Puerto: lo implementa infrastructure/. */

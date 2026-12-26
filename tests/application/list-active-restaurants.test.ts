@@ -10,6 +10,7 @@ const restaurant = (name: string, zone: string): RestaurantRecord => ({
   address: "Av. Ejemplo",
   mapsUrl: null,
   photoUrl: null,
+  category: "chicken",
 });
 
 const repositoryWith = (records: RestaurantRecord[]): RestaurantRepository => ({

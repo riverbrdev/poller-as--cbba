@@ -10,6 +10,7 @@ const kingdom: RestaurantRecord = {
   address: "Av. América",
   mapsUrl: null,
   photoUrl: null,
+  category: "chicken",
 };
 
 function repository(): RestaurantRepository {

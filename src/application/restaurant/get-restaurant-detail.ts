@@ -1,12 +1,13 @@
 import type { RatingRepository } from "@/application/ports/rating-repository";
 import type { RestaurantRecord, RestaurantRepository } from "@/application/ports/restaurant-repository";
-import { rankRestaurants, unratedScore, type RestaurantScore } from "@/domain/rating/ranking";
+import { unratedScore, type RestaurantScore } from "@/domain/rating/ranking";
+import { rankCategory } from "./rank-category";
 
 export type RestaurantDetail = { restaurant: RestaurantRecord; score: RestaurantScore };
 
 /**
- * Perfil público de una pollería: sus datos y su nota bayesiana.
- * La nota se calcula con las estadísticas de TODAS las pollerías (C depende de todas),
+ * Perfil público de un local: sus datos y su nota bayesiana.
+ * La nota se calcula con las estadísticas de todos los locales de SU categoría (C depende de todos),
  * con la misma función que el ranking, así ambos siempre coinciden.
  */
 export function createGetRestaurantDetail(deps: { restaurants: RestaurantRepository; ratings: RatingRepository }) {
@@ -21,7 +22,8 @@ export function createGetRestaurantDetail(deps: { restaurants: RestaurantReposit
       return null;
     }
 
-    const ranking = rankRestaurants(await deps.ratings.statsForActiveRestaurants());
+    const [all, stats] = await Promise.all([deps.restaurants.listActive(), deps.ratings.statsForActiveRestaurants()]);
+    const ranking = rankCategory(restaurant.category, all, stats);
     const score = ranking.find((item) => item.restaurantId === restaurant.id) ?? unratedScore(restaurant.id);
     return { restaurant, score };
   };

@@ -4,6 +4,8 @@ import { Suspense, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { ThumbsUp } from "lucide-react";
 import { cn } from "@/components/lib/utils";
+import { restaurantHref } from "@/components/navigation/routes";
+import type { FoodCategory } from "@/domain/restaurant/category";
 import { HELPFUL_TEXT, helpfulErrorMessage } from "./messages";
 import { useViewerState } from "./viewer-state";
 
@@ -12,6 +14,7 @@ export type HelpfulActionResult = { ok: true; helpful: boolean; helpfulCount: nu
 type HelpfulButtonProps = {
   ratingId: string;
   slug: string;
+  category: FoodCategory;
   /** Contador que vino de la lista (cacheada). */
   initialCount: number;
   action: (formData: FormData) => Promise<HelpfulActionResult>;
@@ -43,9 +46,9 @@ function StaticHelpful({ count }: { count: number }) {
   );
 }
 
-function InteractiveHelpful({ ratingId, slug, initialCount, action }: HelpfulButtonProps) {
+function InteractiveHelpful({ ratingId, slug, category, initialCount, action }: HelpfulButtonProps) {
   const viewer = useViewerState();
-  const callbackUrl = encodeURIComponent(`/polleria/${slug}`);
+  const callbackUrl = encodeURIComponent(restaurantHref({ category, slug }));
 
   const [confirmed, setConfirmed] = useState({ count: initialCount, marked: viewer.helpfulRatingIds.includes(ratingId) });
   const [optimistic, setOptimistic] = useOptimistic(confirmed, (_current, next: typeof confirmed) => next);
@@ -84,6 +87,7 @@ function InteractiveHelpful({ ratingId, slug, initialCount, action }: HelpfulBut
       formData.set("ratingId", ratingId);
       formData.set("helpful", String(desired));
       formData.set("slug", slug);
+      formData.set("category", category);
       const result = await action(formData);
       startTransition(() => {
         if (result.ok) {

@@ -1,7 +1,9 @@
 import type { RatingRepository } from "@/application/ports/rating-repository";
 import type { RestaurantRecord, RestaurantRepository } from "@/application/ports/restaurant-repository";
-import { rankRestaurants, unratedScore, type RestaurantScore } from "@/domain/rating/ranking";
+import { unratedScore, type RestaurantScore } from "@/domain/rating/ranking";
+import type { FoodCategory } from "@/domain/restaurant/category";
 import { createListActiveRestaurants, type ZoneSummary } from "./list-active-restaurants";
+import { rankCategory } from "./rank-category";
 
 export type CatalogEntry = { restaurant: RestaurantRecord; score: RestaurantScore };
 
@@ -15,19 +17,19 @@ export type CatalogRestaurants = {
 };
 
 /**
- * Catálogo de la home con la nota bayesiana de cada pollería.
- * Usa rankRestaurants igual que el perfil, así la tarjeta y el perfil siempre muestran la misma nota.
+ * Catálogo de una categoría (pollo por defecto) con la nota bayesiana de cada local.
+ * Usa rankCategory igual que el perfil, así la tarjeta y el perfil siempre muestran la misma nota.
  */
 export function createListCatalogRestaurants(deps: { restaurants: RestaurantRepository; ratings: RatingRepository }) {
   const listActiveRestaurants = createListActiveRestaurants(deps);
 
-  return async function listCatalogRestaurants(): Promise<CatalogRestaurants> {
+  return async function listCatalogRestaurants(category: FoodCategory = "chicken"): Promise<CatalogRestaurants> {
     const [{ restaurants, zones }, stats] = await Promise.all([
-      listActiveRestaurants(),
+      listActiveRestaurants(category),
       deps.ratings.statsForActiveRestaurants(),
     ]);
-    // rankRestaurants ya ordena: ranked por puesto y luego voting por nota. Su índice es el orden "Top".
-    const ranking = rankRestaurants(stats).filter((score) => score.status !== "unrated");
+    // El ranking ya viene ordenado: ranked por puesto y luego voting por nota. Su índice es el orden "Top".
+    const ranking = rankCategory(category, restaurants, stats).filter((score) => score.status !== "unrated");
     const scores = new Map(ranking.map((score, index) => [score.restaurantId, { score, index }]));
 
     const entries = restaurants.map((restaurant) => ({

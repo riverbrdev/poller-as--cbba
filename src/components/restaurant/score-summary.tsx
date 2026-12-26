@@ -1,6 +1,7 @@
 import { Info } from "lucide-react";
 import type { RatingCriterionKey } from "@/domain/rating/criteria";
 import { CriterionIcon } from "@/components/rating/criterion-icon";
+import type { FoodCategory } from "@/domain/restaurant/category";
 import { DETAIL_TEXT } from "./messages";
 
 export type SummaryCriterion = { key: RatingCriterionKey; title: string; average: number | null };
@@ -12,12 +13,13 @@ type ScoreSummaryProps = {
   label: string | null;
   voteCountText: string;
   criteria: SummaryCriterion[];
+  category: FoodCategory;
 };
 
 const oneDecimal = (value: number) => (Math.round(value * 10) / 10).toFixed(1);
 
 /** Nota general (bayesiana), votos y el promedio de cada criterio con su barra. Todo llega calculado por props. */
-export function ScoreSummary({ display, label, voteCountText, criteria }: ScoreSummaryProps) {
+export function ScoreSummary({ display, label, voteCountText, criteria, category }: ScoreSummaryProps) {
   return (
     <section aria-labelledby="score-title" className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
       <h2 id="score-title" className="sr-only">
@@ -54,7 +56,7 @@ export function ScoreSummary({ display, label, voteCountText, criteria }: ScoreS
             <div className="mb-1 flex items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
                 <span className="text-brand">
-                  <CriterionIcon criterion={criterion.key} size={16} />
+                  <CriterionIcon criterion={criterion.key} category={category} size={16} />
                 </span>
                 <span className="truncate">{criterion.title}</span>
               </span>

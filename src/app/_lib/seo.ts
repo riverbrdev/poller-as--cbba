@@ -1,31 +1,52 @@
 import type { Metadata } from "next";
+import { CATEGORY_TEXT } from "@/components/navigation/category-messages";
+import { rankingHref, ROULETTE_HREF } from "@/components/navigation/routes";
+import type { FoodCategory } from "@/domain/restaurant/category";
 
 /** Un único origen canónico, también al compilar previews o ejecutar en local. */
 export const SITE_ORIGIN = "https://www.comideli.com.bo";
-export const HOME_TITLE = "ComiDeli | Mejores pollerías de Cochabamba";
-export const HOME_DESCRIPTION = "Descubre las mejores pollerías de Cochabamba en ComiDeli. Consulta el ranking de pollos, compara calificaciones y conoce las opiniones de la comunidad.";
-export const HOME_METADATA: Metadata = {
-  title: HOME_TITLE,
-  description: HOME_DESCRIPTION,
-  alternates: { canonical: "/" },
-  openGraph: {
-    title: HOME_TITLE, description: HOME_DESCRIPTION, url: "/",
-    type: "website", locale: "es_BO", siteName: "ComiDeli",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "ComiDeli: ranking de pollos de Cochabamba" }],
-  },
-  twitter: { card: "summary_large_image", title: HOME_TITLE, description: HOME_DESCRIPTION, images: ["/opengraph-image"] },
-};
+export const SHARE_IMAGE_ALT = "ComiDeli: dónde comer en Cochabamba, según la gente";
 
-export const RANKING_TITLE = "Ranking de pollerías de Cochabamba | ComiDeli";
-export const RANKING_DESCRIPTION = "Busca tu pollería por nombre, zona o dirección y mira su puesto en el ranking de ComiDeli, calificado por la gente de Cochabamba.";
-export const RANKING_METADATA: Metadata = {
-  title: RANKING_TITLE,
-  description: RANKING_DESCRIPTION,
-  alternates: { canonical: "/ranking" },
-  openGraph: {
-    title: RANKING_TITLE, description: RANKING_DESCRIPTION, url: "/ranking",
-    type: "website", locale: "es_BO", siteName: "ComiDeli",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "ComiDeli: ranking de pollos de Cochabamba" }],
-  },
-  twitter: { card: "summary_large_image", title: RANKING_TITLE, description: RANKING_DESCRIPTION, images: ["/opengraph-image"] },
-};
+/** Título, descripción y vista previa al compartir de una página pública. */
+function pageMetadata(
+  title: string,
+  description: string,
+  path: string,
+  image = { url: "/opengraph-image", alt: SHARE_IMAGE_ALT },
+): Metadata {
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title, description, url: path,
+      type: "website", locale: "es_BO", siteName: "ComiDeli",
+      images: [{ ...image, width: 1200, height: 630 }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
+  };
+}
+
+export const HOME_TITLE = "ComiDeli | Dónde comer en Cochabamba";
+export const HOME_DESCRIPTION = "Mira dónde comer en Cochabamba según la gente. Compara calificaciones, lee opiniones y califica los locales que ya probaste.";
+export const HOME_METADATA = pageMetadata(HOME_TITLE, HOME_DESCRIPTION, "/");
+
+export function rankingShareAlt(category: FoodCategory): string {
+  return `ComiDeli: ranking de ${CATEGORY_TEXT[category].many} de Cochabamba`;
+}
+
+export function rankingMetadata(category: FoodCategory): Metadata {
+  const { food, one, many } = CATEGORY_TEXT[category];
+  return pageMetadata(
+    category === "chicken" ? "Ranking de pollerías de Cochabamba | ComiDeli" : `Ranking de ${many} de Cochabamba | ComiDeli`,
+    `Busca tu ${one} por nombre, zona o dirección y mira su puesto en el ranking de ${food} de ComiDeli, calificado por la gente de Cochabamba.`,
+    rankingHref(category),
+    { url: `${rankingHref(category)}/opengraph-image`, alt: rankingShareAlt(category) },
+  );
+}
+
+export const ROULETTE_METADATA = pageMetadata(
+  "No sé qué comer: gira la ruleta | ComiDeli",
+  "Gira la ruleta de ComiDeli y te sugiere dónde comer en Cochabamba.",
+  ROULETTE_HREF,
+);

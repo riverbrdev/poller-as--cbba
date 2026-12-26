@@ -1,4 +1,8 @@
 // Textos visibles de la home (hero, catálogo y metodología).
+import { CATEGORY_TEXT } from "@/components/navigation/category-messages";
+import { MIN_VOTES_FOR_RANKING } from "@/domain/rating/ranking";
+import type { RatingCriterion } from "@/domain/rating/criteria";
+import type { FoodCategory } from "@/domain/restaurant/category";
 
 export const HERO_TEXT = {
   eyebrow: "Cochabamba · Ranking 2026",
@@ -23,22 +27,45 @@ export const TOP_TEXT = {
   seeAll: "Ver el ranking completo",
 } as const;
 
-export const CATALOG_TEXT = {
-  eyebrow: "Catálogo",
-  title: "Ranking de pollos en Cochabamba",
-  shortTitle: "Ranking de pollos",
-  lead: "Busca por nombre, zona o dirección. Cada pollería entra al ranking cuando junta 10 calificaciones.",
-  count: (count: number) => `${count} ${count === 1 ? "local" : "locales"}`,
-  searchLabel: "Buscar pollería, zona o dirección",
-  searchPlaceholder: "Busca tu pollería o zona…",
-  sortLabel: "Ordenar pollerías",
-  sortTop: "Top del ranking",
-  sortName: "Nombre A–Z",
-  zonesLabel: "Filtrar por zona",
-  allZones: "Todas",
-  empty: "Aún no hay pollerías en el catálogo. Vuelve pronto.",
-  noResults: "No encontramos pollerías con esos filtros. Prueba con otro nombre o zona.",
-  clearFilters: "Limpiar filtros",
+/** Textos del ranking de una comida. */
+export function catalogText(category: FoodCategory) {
+  const { food, one, many } = CATEGORY_TEXT[category];
+  return {
+    eyebrow: "Catálogo",
+    title: `Ranking de ${food} en Cochabamba`,
+    shortTitle: `Ranking de ${food}`,
+    lead: `Busca por nombre, zona o dirección. Cada ${one} entra al ranking cuando junta ${MIN_VOTES_FOR_RANKING} calificaciones.`,
+    count: (count: number) => `${count} ${count === 1 ? "local" : "locales"}`,
+    searchLabel: `Buscar ${one}, zona o dirección`,
+    searchPlaceholder: `Busca tu ${one} o zona…`,
+    sortLabel: `Ordenar ${many}`,
+    sortTop: "Top del ranking",
+    sortName: "Nombre A–Z",
+    zonesLabel: "Filtrar por zona",
+    allZones: "Todas",
+    empty: `Aún no hay ${many} en el catálogo. Vuelve pronto.`,
+    noResults: `No encontramos ${many} con esos filtros. Prueba con otro nombre o zona.`,
+    clearFilters: "Limpiar filtros",
+    noneRanked: `Todavía ninguna ${one} junta ${MIN_VOTES_FOR_RANKING} calificaciones: están por entrar al ranking.`,
+  };
+}
+
+/** Portada cuando hay más de una comida. */
+export const FOOD_HOME_TEXT = {
+  titleStart: "¿Qué comemos hoy en la",
+  lead: "Elige una comida y mira quién va primero según la gente de Cochabamba.",
+  places: (category: FoodCategory, count: number) => `${count} ${count === 1 ? CATEGORY_TEXT[category].one : CATEGORY_TEXT[category].many}`,
+  rouletteTitle: "No sé qué comer",
+  rouletteAction: "Gira la ruleta",
+  bestTitle: "El mejor de cada comida",
+  bestLead: `Según las calificaciones de la gente. Con ${MIN_VOTES_FOR_RANKING}, un local entra al ranking.`,
+  leader: "El mejor",
+  first: "Va primero",
+  seeRanking: "Ver ranking",
+  seeRankingLabel: (category: FoodCategory) => `Ver el ranking de ${CATEGORY_TEXT[category].food}`,
+  emptyTitle: (category: FoodCategory) => `Ninguna ${CATEGORY_TEXT[category].one} tiene nota todavía`,
+  emptyLead: "Si ya comiste en una, tu calificación la pone primera.",
+  emptyAction: (category: FoodCategory) => `Calificar una ${CATEGORY_TEXT[category].one}`,
 } as const;
 
 export const HEADER_TEXT = {
@@ -49,7 +76,7 @@ export const HEADER_TEXT = {
 } as const;
 
 export const FOOTER_TEXT = {
-  tagline: "El ranking del pollo broaster de Cochabamba, calificado por la gente.",
+  tagline: "El ranking de la comida de Cochabamba, calificado por la gente.",
   copyright: "© 2026 ComiDeli",
 } as const;
 
@@ -111,4 +138,22 @@ export const METHODOLOGY_TEXT = {
   suggestTitle: "¿Falta tu pollería favorita?",
   suggestLead: "Pronto podrás sugerirla para que se sume al catálogo después de una revisión.",
   suggestAction: "Calificar las que ya están",
+} as const;
+
+/** Metodología cuando hay varias comidas: las mismas cuatro notas, dichas en general. */
+export const METHODOLOGY_ALL_FOOD = {
+  lead: "Cada persona califica una vez por local. La nota de su calificación es el promedio de los cuatro criterios. Las preguntas cambian un poco según la comida.",
+  stepsTitle: "Cómo entra un local al ranking",
+  steps: [
+    { title: "Elige", description: "Busca el local donde comiste." },
+    { title: "Califica", description: "Pon una nota del 1 al 10 a cada criterio." },
+    { title: "Rankea", description: `Con ${MIN_VOTES_FOR_RANKING} calificaciones, el local entra al ranking.` },
+  ],
+  suggestTitle: "¿Falta tu local favorito?",
+  criteria: [
+    { key: "flavor", title: "Sabor", shortTitle: "Sabor", question: "¿Qué tan rico estaba?", lowLabel: "Insípido", highLabel: "Riquísimo" },
+    { key: "portion", title: "Porción", shortTitle: "Porción", question: "¿Valió lo que pagaste?", lowLabel: "Muy poco", highLabel: "De sobra" },
+    { key: "service", title: "Atención y rapidez", shortTitle: "Atención", question: "¿Cómo te atendieron y cuánto tardó?", lowLabel: "Lento o mal trato", highLabel: "Rápido y amable" },
+    { key: "place", title: "Local y limpieza", shortTitle: "Local", question: "Limpieza y comodidad del lugar", lowLabel: "Sucio o incómodo", highLabel: "Impecable" },
+  ] satisfies readonly RatingCriterion[],
 } as const;

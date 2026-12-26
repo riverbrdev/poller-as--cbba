@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { MapPin, UtensilsCrossed } from "lucide-react";
+import type { FoodCategory } from "@/domain/restaurant/category";
 
 export type RatingRestaurant = {
   slug: string;
@@ -7,6 +8,7 @@ export type RatingRestaurant = {
   zone: string;
   address: string;
   photoUrl: string | null;
+  category: FoodCategory;
 };
 
 type RatingHeroProps = {
@@ -26,7 +28,7 @@ function Photo({ restaurant, sizes }: { restaurant: RatingRestaurant; sizes: str
   return <Image src={restaurant.photoUrl} alt={`Plato de ${restaurant.name}`} fill priority sizes={sizes} className="object-cover" />;
 }
 
-/** Foto, nombre y zona de la pollería que se califica. No tiene estado: se renderiza en el shell estático. */
+/** Foto, nombre y zona del local que se califica. No tiene estado: se renderiza en el shell estático. */
 export function RatingHero({ restaurant, variant }: RatingHeroProps) {
   const location = `${restaurant.address} · ${restaurant.zone}`;
 

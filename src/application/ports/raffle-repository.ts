@@ -55,7 +55,7 @@ export type ListRaffleEntriesResult = {
 };
 
 export type RaffleRequirementsProgress = {
-  /** Calificó al menos una pollería (rating visible) desde `since`. */
+  /** Calificó al menos una pollería (rating visible, categoría pollo) desde `since`. */
   hasRating: boolean;
   /** Dejó un comentario (no nulo, comment_status visible) desde `since`. */
   hasComment: boolean;
@@ -124,6 +124,7 @@ export interface RaffleRepository {
   listEntries(params: ListRaffleEntriesParams): Promise<ListRaffleEntriesResult>;
   getRequirementsProgress(userId: string, since: Date): Promise<RaffleRequirementsProgress>;
   // "Confirmada" = calificación visible con comentario visible y válido, creada en [since, RAFFLE_CLOSES_AT).
+  // Solo cuentan calificaciones de locales de categoría pollo.
   // La misma definición se aplica en todas las consultas siguientes y en getRequirementsProgress.
   /** Entradas confirmadas desde `since`, hayan ganado o no. */
   countConfirmedEntries(since: Date): Promise<number>;

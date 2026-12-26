@@ -15,6 +15,7 @@ import { RaffleProgress } from "@/components/raffle/raffle-progress";
 import { RaffleRequirements } from "@/components/raffle/raffle-requirements";
 import { RaffleSkeleton } from "@/components/raffle/raffle-skeleton";
 import { RAFFLE_TEXT, RAFFLE_ERROR_TEXT, RAFFLE_TIKTOK_URL } from "@/components/raffle/messages";
+import { BackHomeLink } from "@/components/ui/back-home-link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/lib/utils";
 import { auth } from "@/composition/auth";
@@ -35,6 +36,7 @@ export default function RafflePage() {
     <div className="flex min-h-screen flex-col bg-cream text-ink">
       <SeasonalSiteHeader account={<Suspense fallback={<ParticipateLink />}><HeaderAccount /></Suspense>} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 md:py-10">
+        <BackHomeLink href="/ranking" label={RAFFLE_TEXT.backToRanking} className="mb-6" />
         <h1 className="mb-8 text-3xl leading-tight font-black tracking-tight text-balance sm:text-4xl">{RAFFLE_TEXT.prompt.title}</h1>
         <Suspense fallback={<RaffleSkeleton />}>
           <RaffleContent />
@@ -106,7 +108,7 @@ async function RaffleContent() {
   return (
     <div className="flex flex-col gap-8">
       <RaffleProgress joined={false} hasRating={false} hasComment={false} />
-      <RaffleStepsGuide variant="before" />
+      <RaffleStepsGuide />
       <section aria-labelledby="raffle-rules-title">
         <h2 id="raffle-rules-title" className="mb-3 text-xl leading-tight font-bold tracking-tight text-balance">{RAFFLE_TEXT.rules.title}</h2>
         <ul className="max-w-prose list-disc space-y-2 pl-5 text-base leading-relaxed text-ink-muted text-pretty">

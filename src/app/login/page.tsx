@@ -10,7 +10,7 @@ import { LoginForm } from "@/components/auth/login-form";
 import { safeCallbackPath } from "@/domain/user/access";
 
 const TITLE = "Ingresa a ComiDeli";
-const DESCRIPTION = "Inicia sesión con Google para calificar pollerías y sugerir nuevas.";
+const DESCRIPTION = "Inicia sesión con Google para calificar locales y sugerir nuevos.";
 
 export const metadata: Metadata = {
   title: TITLE,

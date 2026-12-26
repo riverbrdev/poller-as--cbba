@@ -1,5 +1,16 @@
 // Pollerías iniciales. Las fotos están en public/pollerias/<slug>.webp.
-export const seedRestaurants = [
+import { toSlug } from "../../../domain/restaurant/slug.ts";
+
+export type SeedRestaurant = {
+  name: string;
+  zone: string;
+  address: string;
+  mapsUrl: string;
+  // Slug fijo para locales renombrados: evita que el seed cree un duplicado con el nombre nuevo.
+  slug?: string;
+};
+
+export const seedRestaurants: SeedRestaurant[] = [
   {
     name: "Lolo Chicken",
     zone: "Centro",
@@ -13,7 +24,8 @@ export const seedRestaurants = [
     mapsUrl: "https://maps.app.goo.gl/2uqpUTMeApJPcmSx9",
   },
   {
-    name: "Chester's Fried Chicken",
+    name: "Chester's",
+    slug: "chesters-fried-chicken",
     zone: "Norte",
     address: "Av. América",
     mapsUrl: "https://maps.app.goo.gl/xtg22FRnr4c7x4vNA",
@@ -115,3 +127,8 @@ export const seedRestaurants = [
     mapsUrl: "https://maps.app.goo.gl/vRpwetbbLCSGBUpu6",
   },
 ];
+
+// Slug con el que se guarda cada pollería: el fijado, o el derivado del nombre.
+export function seedSlug(restaurant: SeedRestaurant): string {
+  return restaurant.slug ?? toSlug(restaurant.name);
+}

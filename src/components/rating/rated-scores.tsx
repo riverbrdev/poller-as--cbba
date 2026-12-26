@@ -1,14 +1,15 @@
-import { RATING_CRITERIA, scoreLabel, type RatingScores } from "@/domain/rating/criteria";
+import { criteriaFor, scoreLabel, type RatingScores } from "@/domain/rating/criteria";
+import type { FoodCategory } from "@/domain/restaurant/category";
 import { CriterionIcon } from "./criterion-icon";
 
 /** Las cuatro notas de un voto, en solo lectura. */
-export function RatedScores({ scores }: { scores: RatingScores }) {
+export function RatedScores({ scores, category }: { scores: RatingScores; category: FoodCategory }) {
   return (
     <ul className="divide-y divide-line">
-      {RATING_CRITERIA.map((criterion) => (
+      {criteriaFor(category).map((criterion) => (
         <li key={criterion.key} className="flex items-center gap-3 py-4">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand" aria-hidden="true">
-            <CriterionIcon criterion={criterion.key} size={18} />
+            <CriterionIcon criterion={criterion.key} category={category} size={18} />
           </span>
           <span className="min-w-0 flex-1 font-bold text-ink">{criterion.title}</span>
           <span className="text-right">

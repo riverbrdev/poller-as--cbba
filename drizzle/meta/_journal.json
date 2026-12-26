@@ -57,6 +57,13 @@
       "when": 1798065728782,
       "tag": "0007_panettone_votes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798160528766,
+      "tag": "0008_fast_steel_serpent",
+      "breakpoints": true
     }
   ]
 }

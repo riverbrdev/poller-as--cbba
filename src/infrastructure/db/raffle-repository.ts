@@ -10,6 +10,7 @@ import type {
   RaffleWinner,
   RaffleWinnerWithUsername,
 } from "@/application/ports/raffle-repository";
+import { RAFFLE_CATEGORY } from "@/domain/raffle/prize";
 import { RAFFLE_CLOSES_AT } from "@/domain/raffle/window";
 import type { Db } from "./client";
 import { raffleDraws, raffleEntries, raffleWinners, users } from "./schema";
@@ -96,10 +97,12 @@ const VALID_COMMENT = sql`r.comment is not null and r.comment ~ '\\S'`;
 /**
  * Calificación visible del usuario `userId` creada en [since, RAFFLE_CLOSES_AT), con o sin condición extra.
  * El límite superior hace que las calificaciones posteriores al cierre no cuenten.
+ * Solo valen las de locales de pollo (RAFFLE_CATEGORY): hamburguesas y pizzas no entran al sorteo.
+ * Todas las consultas del sorteo que miran `ratings` pasan por aquí.
  */
 function ratingExists(userId: SQL, since: Date, extra?: SQL): SQL {
   const base = sql`r.user_id = ${userId} and r.created_at >= ${since.toISOString()}::timestamptz and r.created_at < ${RAFFLE_CLOSES_AT.toISOString()}::timestamptz and r.status = 'visible'`;
-  return sql`exists (select 1 from ratings r where ${base}${extra ? sql` and ${extra}` : sql``})`;
+  return sql`exists (select 1 from ratings r inner join restaurants rs on rs.id = r.restaurant_id where rs.category = ${RAFFLE_CATEGORY} and ${base}${extra ? sql` and ${extra}` : sql``})`;
 }
 
 /** "Confirmada": calificación visible en [since, cierre) con comentario válido y visible. */

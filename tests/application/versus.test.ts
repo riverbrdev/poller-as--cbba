@@ -11,7 +11,7 @@ function setup(username: string | null = "tester") {
     createIfAbsent: async (id, choice) => { if (choices.has(id)) return false; choices.set(id, choice); return true; },
   };
   const restaurants = createFakeRestaurantRepository(["lolo-chicken", "ricono"].map((slug) => ({
-    id: slug, slug, name: slug, zone: "Centro", address: "", mapsUrl: null, photoUrl: null,
+    id: slug, slug, name: slug, zone: "Centro", address: "", mapsUrl: null, photoUrl: null, category: "chicken",
   })));
   const users = createFakeUserRepository([{ id: "u1", username, name: "Test", email: "test@example.com", googleId: null, passwordHash: "hash", avatarUrl: null }]);
   const deps = { votes, restaurants, users };

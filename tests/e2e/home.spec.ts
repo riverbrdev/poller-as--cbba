@@ -20,7 +20,7 @@ const listCatalog = createListCatalogRestaurants({
 
 test.describe("catálogo de locales", () => {
   test("muestra todas las pollerías activas de la base", async ({ page }) => {
-    const { restaurants } = await listActive();
+    const { restaurants } = await listActive("chicken");
     expect(restaurants.length).toBeGreaterThan(0);
 
     await page.goto("/ranking");
@@ -77,7 +77,7 @@ test.describe("catálogo de locales", () => {
   });
 
   test("ofrece un chip por cada zona de la base y filtra por ella", async ({ page }) => {
-    const { restaurants, zones } = await listActive();
+    const { restaurants, zones } = await listActive("chicken");
     await page.goto("/ranking");
 
     await expect(page.getByRole("button", { name: `Todas (${restaurants.length})` })).toBeVisible();
@@ -93,7 +93,7 @@ test.describe("catálogo de locales", () => {
   });
 
   test("busca por nombre", async ({ page }) => {
-    const { restaurants } = await listActive();
+    const { restaurants } = await listActive("chicken");
     const target = restaurants[0];
     if (!target) throw new Error("La base no tiene pollerías");
     await page.goto("/ranking");
@@ -104,7 +104,7 @@ test.describe("catálogo de locales", () => {
   });
 
   test("sin resultados ofrece limpiar los filtros", async ({ page }) => {
-    const { restaurants } = await listActive();
+    const { restaurants } = await listActive("chicken");
     await page.goto("/ranking");
 
     await page.getByRole("searchbox").fill("zzzz-no-existe");
@@ -137,30 +137,9 @@ test.describe("catálogo de locales", () => {
   });
 });
 
-test.describe("versus en la home", () => {
+test.describe("versus", () => {
+  // La franja y los accesos del duelo se quitaron de la portada a propósito (b9a425b); queda su resultado público.
   const versusRepo = createDrizzleVersusRepository(db);
-
-  test("la franja del duelo muestra los porcentajes de la base y lleva a /versus", async ({ page }) => {
-    const { percentages } = duelResult(await versusRepo.counts());
-    // Con movimiento reducido no hay conteo: los porcentajes se ven finales desde el inicio.
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-
-    const strip = page.locator("#duelo");
-    await expect(strip.getByRole("heading", { level: 2 })).toContainText("Lolo Chicken");
-    await expect(strip.getByRole("heading", { level: 2 })).toContainText("Ricono");
-    await expect(strip).toContainText(`${percentages["lolo-chicken"]}%`);
-    await expect(strip).toContainText(`${percentages.ricono}%`);
-
-    await strip.getByRole("link", { name: /Votar en el duelo|Tu voto está con/ }).click();
-    await expect(page).toHaveURL(/\/versus$/);
-  });
-
-  test("la casilla del duelo en el hero lleva a /versus", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("link", { name: "Versus: Lolo Chicken contra Ricono" }).click();
-    await expect(page).toHaveURL(/\/versus$/);
-  });
 
   test("/api/versus devuelve el resultado público del duelo", async ({ request }) => {
     const { percentages, total } = duelResult(await versusRepo.counts());
@@ -169,40 +148,5 @@ test.describe("versus en la home", () => {
     const body = await response.json();
     expect(body.percentages).toEqual(percentages);
     expect(body.total).toBe(total);
-  });
-
-  test("en vivo: cada 30 s consulta el resultado y actualiza barra, porcentajes y líder", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.clock.install();
-    await page.goto("/");
-    const live = await (await page.request.get("/api/versus")).json();
-    const [left, right] = live.participants as { slug: "lolo-chicken" | "ricono"; name: string }[];
-    if (!left || !right) throw new Error("El duelo no está disponible en la base");
-
-    // Resultado nuevo: el de la izquierda pasa adelante con 80 %.
-    await page.route("**/api/versus", (route) =>
-      route.fulfill({
-        json: {
-          ...live,
-          counts: { [left.slug]: 8, [right.slug]: 2 },
-          percentages: { [left.slug]: 80, [right.slug]: 20 },
-          total: 10,
-          leader: left.slug,
-        },
-      }),
-    );
-    await page.clock.runFor(30_000);
-
-    const strip = page.locator("#duelo");
-    await expect(page.getByTestId(`duel-percent-${left.slug}`)).toHaveText("80%");
-    await expect(page.getByTestId(`duel-percent-${right.slug}`)).toHaveText("20%");
-    await expect(strip).toContainText(`${left.name} va ganando`);
-    await expect(strip).toContainText("10 votos en el duelo");
-    await expect(strip.locator(".duel-bar-left")).toHaveAttribute("style", /width: 80%/);
-  });
-
-  test("el botón Versus del header se ve en celular", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("link", { name: "Versus: duelo en vivo" })).toBeVisible();
   });
 });

@@ -18,7 +18,7 @@ const db = createDb();
 const listActive = createListActiveRestaurants({ restaurants: createDrizzleRestaurantRepository(db) });
 
 async function firstRestaurant() {
-  const { restaurants } = await listActive();
+  const { restaurants } = await listActive("chicken");
   const restaurant = restaurants[0];
   if (!restaurant) throw new Error("La base no tiene pollerías");
   return restaurant;
@@ -66,12 +66,12 @@ test.describe("perfil de pollería: llegar y ver sus datos (US1)", () => {
     await expect(page.getByRole("heading", { name: "No encontramos esta pollería" })).toBeVisible();
   });
 
-  test("Volver al ranking lleva a la home", async ({ page }) => {
+  test("Volver al ranking lleva al ranking de pollos", async ({ page }) => {
     const restaurant = await firstRestaurant();
     await page.goto(`/polleria/${restaurant.slug}`);
 
     await page.getByRole("link", { name: "Volver al ranking" }).click();
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/ranking");
   });
 
   test("botones y enlaces del perfil miden al menos 44px de alto, con una sola h1", async ({ page }) => {
@@ -170,7 +170,7 @@ async function personIn(browser: Browser) {
 }
 
 async function secondRestaurant() {
-  const { restaurants } = await listActive();
+  const { restaurants } = await listActive("chicken");
   const restaurant = restaurants[1] ?? restaurants[0];
   if (!restaurant) throw new Error("La base no tiene pollerías");
   return restaurant;

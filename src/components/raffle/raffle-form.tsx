@@ -1,22 +1,23 @@
 "use client";
 
-import { useActionState, useId, useRef, useState, type FormEvent, type RefObject } from "react";
-import { CheckIcon, CircleAlertIcon, ExternalLinkIcon, LoaderCircleIcon } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { useActionState, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
+import { CheckIcon, CircleAlertIcon, LoaderCircleIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/components/lib/utils";
 import { INITIAL_RAFFLE_FORM_STATE, type RaffleFormState } from "./form-state";
 import { checkFullName, checkPhone, isLiveIssue } from "./field-validation";
-import { RAFFLE_TEXT, RAFFLE_TIKTOK_URL } from "./messages";
-import { RAFFLE_RANKING_HREF } from "./notice-state";
-import { RaffleStepsGuide } from "./raffle-steps-guide";
+import { RAFFLE_TEXT } from "./messages";
 
 type RaffleFormProps = {
   action: (prev: RaffleFormState, formData: FormData) => Promise<RaffleFormState>;
 };
 
-/** Formulario de participación. Muestra la confirmación cuando el servidor registra la participación. */
+/**
+ * Formulario de participación. Al registrarse, la acción refresca la página y el servidor reemplaza el
+ * formulario por el estado real (pendiente o confirmada): aquí no se supone qué pasos faltan.
+ */
 export function RaffleForm({ action }: RaffleFormProps) {
   const [state, formAction, isPending] = useActionState(action, INITIAL_RAFFLE_FORM_STATE);
   const [fullName, setFullName] = useState("");
@@ -25,6 +26,15 @@ export function RaffleForm({ action }: RaffleFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const fullNameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  const sentRef = useRef(false);
+
+  // Cuando el estado del servidor reemplaza al formulario, se sube para que se vea desde el título.
+  useEffect(
+    () => () => {
+      if (sentRef.current) window.scrollTo({ top: 0 });
+    },
+    [],
+  );
 
   const nameCheck = checkFullName(fullName);
   const phoneCheck = checkPhone(phone);
@@ -43,10 +53,18 @@ export function RaffleForm({ action }: RaffleFormProps) {
     } else if (!phoneCheck.valid) {
       event.preventDefault();
       phoneRef.current?.focus();
+    } else {
+      sentRef.current = true;
     }
   }
 
-  if (state.joined) return <RaffleJoinedMessage />;
+  if (state.joined) {
+    return (
+      <p role="status" className="text-xl leading-tight font-bold tracking-tight text-ink text-balance">
+        {RAFFLE_TEXT.form.registeredTitle}
+      </p>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -225,28 +243,6 @@ function RaffleTextField({ id, name, label, value, onChange, inputRef, type = "t
           ) : null}
         </p>
       </div>
-    </div>
-  );
-}
-
-/** Confirmación tras participar, con el enlace a los resultados en TikTok. */
-function RaffleJoinedMessage() {
-  return (
-    <div className="flex flex-col gap-6">
-      <div role="status" className="flex flex-col gap-1.5">
-        <p className="text-xl leading-tight font-bold tracking-tight text-ink text-balance">{RAFFLE_TEXT.form.registeredTitle}</p>
-        <p className="max-w-prose text-base leading-relaxed text-ink text-pretty">{RAFFLE_TEXT.form.registeredBody}</p>
-      </div>
-      <RaffleStepsGuide variant="after" rankingHref={RAFFLE_RANKING_HREF} />
-      <a
-        href={RAFFLE_TIKTOK_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={cn(buttonVariants({ variant: "brand-outline", size: "touch-lg" }), "w-full")}
-      >
-        {RAFFLE_TEXT.form.tiktok}
-        <ExternalLinkIcon aria-hidden="true" />
-      </a>
     </div>
   );
 }

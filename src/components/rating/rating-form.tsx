@@ -5,13 +5,14 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 import {
   COMMENT_MAX_LENGTH,
   RATING_CRITERIA,
+  criteriaFor,
   overallScore,
   scoreLabel,
   type RatingCriterionKey,
   type RatingScores,
 } from "@/domain/rating/criteria";
 import type { RatingFormState } from "./form-state";
-import { ratingMessage } from "./messages";
+import { COMMENT_PLACEHOLDER, ratingMessage } from "./messages";
 import { ProgressBar } from "./progress-bar";
 import { AfterVoteLinks } from "./after-vote-links";
 import { AlreadyRated } from "./already-rated";
@@ -93,9 +94,9 @@ export function RatingForm({ restaurant, hero, action, alreadyRated, showRaffleL
           </div>
         </div>
         <div className="mt-6">
-          <RatedScores scores={scores} />
+          <RatedScores scores={scores} category={restaurant.category} />
         </div>
-        <AfterVoteLinks slug={restaurant.slug} showRaffleLink={showRaffleLink} autoReturn={autoReturn} />
+        <AfterVoteLinks category={restaurant.category} slug={restaurant.slug} showRaffleLink={showRaffleLink} autoReturn={autoReturn} />
       </RatingLayout>
     );
   }
@@ -103,6 +104,7 @@ export function RatingForm({ restaurant, hero, action, alreadyRated, showRaffleL
   if (alreadyRated) {
     return (
       <AlreadyRated
+        category={restaurant.category}
         slug={restaurant.slug}
         restaurantName={restaurant.name}
         hero={hero}
@@ -156,8 +158,9 @@ export function RatingForm({ restaurant, hero, action, alreadyRated, showRaffleL
         </p>
 
         <div className="divide-y divide-line">
-          {RATING_CRITERIA.map((criterion) => (
+          {criteriaFor(restaurant.category).map((criterion) => (
             <ScoreScale
+              category={restaurant.category}
               key={criterion.key}
               criterion={criterion}
               value={scores[criterion.key] ?? null}
@@ -183,7 +186,7 @@ export function RatingForm({ restaurant, hero, action, alreadyRated, showRaffleL
             onChange={(event) => setComment(event.target.value)}
             maxLength={COMMENT_MAX_LENGTH}
             rows={4}
-            placeholder="Ej. Pide con llajua doble, las papas son caseras…"
+            placeholder={COMMENT_PLACEHOLDER[restaurant.category]}
             className="w-full resize-y rounded-xl border-[1.5px] border-line-strong bg-white px-3.5 py-3 text-sm text-ink outline-none placeholder:text-ink-muted/70 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30"
           />
         </div>

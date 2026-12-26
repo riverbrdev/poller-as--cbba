@@ -74,7 +74,7 @@ test("admin: navega el sitio público sin que lo devuelvan a /admin y vuelve al 
   page,
 }) => {
   const admin = await getOrCreateGoogleAdmin();
-  const restaurant = (await listActive()).restaurants[0];
+  const restaurant = (await listActive("chicken")).restaurants[0];
   if (!restaurant) throw new Error("La base no tiene pollerías");
   await signInAsGoogleUser(page.context(), admin);
 
