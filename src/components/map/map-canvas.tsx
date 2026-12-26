@@ -18,12 +18,17 @@ export type MapMarker = {
   content: ReactNode;
 };
 
+/** Sin `zoom`, se acerca hasta ver el local. */
+export type MapFocus = Coordinates & { zoom?: number };
+
 type MapCanvasProps = {
   markers: readonly MapMarker[];
   selectedId?: string | null;
   onSelect: (id: string) => void;
   /** Punto al que va el mapa. Cada objeto nuevo vuelve a centrar: guárdalo en estado. */
-  focus?: Coordinates | null;
+  focus?: MapFocus | null;
+  /** Píxeles de abajo que tapa algo encima del mapa: el marcador elegido queda por encima. */
+  bottomInset?: number;
   userLocation?: Coordinates | null;
   /** El mapa no se puede mostrar (sin WebGL, sin librería o sin estilo): muestra la lista. */
   onError: () => void;
@@ -36,6 +41,11 @@ type Pin = { marker: Marker; element: HTMLDivElement };
 const INITIAL_ZOOM = 12.5;
 const FOCUS_ZOOM = 15.5;
 const LOAD_TIMEOUT_MS = 15_000;
+const MARKER_MARGIN = 40;
+
+/** Cuánto subir el centro para que el punto quede en el hueco libre sobre lo que tapa abajo. */
+const liftFor = (map: MapLibreMap, inset: number) =>
+  Math.max(0, Math.min(inset / 2, map.getContainer().clientHeight / 2 - MARKER_MARGIN));
 
 const toLngLat = ({ latitude, longitude }: Coordinates): [number, number] => [longitude, latitude];
 
@@ -43,7 +53,7 @@ const toLngLat = ({ latitude, longitude }: Coordinates): [number, number] => [lo
  * Lienzo del mapa. MapLibre se descarga recién al montarlo. Los marcadores son botones HTML
  * pintados con portales, así se alcanzan con el teclado. El contenedor lo dimensiona quien lo usa.
  */
-export function MapCanvas({ markers, selectedId, onSelect, focus, userLocation, onError, className }: MapCanvasProps) {
+export function MapCanvas({ markers, selectedId, onSelect, focus, bottomInset = 0, userLocation, onError, className }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const pinsRef = useRef(new Map<string, Pin>());
   const [engine, setEngine] = useState<Engine | null>(null);
@@ -149,8 +159,24 @@ export function MapCanvas({ markers, selectedId, onSelect, focus, userLocation, 
   useEffect(() => {
     if (!engine || !focus) return;
     // MapLibre salta sin animar si el dispositivo pide reducir movimiento.
-    engine.map.easeTo({ center: toLngLat(focus), zoom: Math.max(engine.map.getZoom(), FOCUS_ZOOM) });
-  }, [engine, focus]);
+    engine.map.easeTo({
+      center: toLngLat(focus),
+      zoom: focus.zoom ?? Math.max(engine.map.getZoom(), FOCUS_ZOOM),
+      offset: [0, focus.zoom === undefined ? -liftFor(engine.map, bottomInset) : 0],
+    });
+  }, [engine, focus, bottomInset]);
+
+  // Si lo que se abre abajo taparía al marcador tocado, el mapa se desliza.
+  const revealSelected = useEffectEvent((id: string) => {
+    const target = markers.find((item) => item.id === id);
+    if (!engine || !target || engine.map.isMoving()) return;
+    const { y } = engine.map.project(toLngLat(target.location));
+    const lowest = engine.map.getContainer().clientHeight - bottomInset;
+    if (y > lowest) engine.map.panBy([0, y - Math.max(lowest, MARKER_MARGIN)]);
+  });
+  useEffect(() => {
+    if (selectedId) revealSelected(selectedId);
+  }, [selectedId]);
 
   useEffect(() => {
     if (!engine || !userLocation) return;

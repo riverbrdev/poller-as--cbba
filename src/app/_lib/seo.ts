@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CATEGORY_TEXT } from "@/components/navigation/category-messages";
-import { rankingHref, ROULETTE_HREF } from "@/components/navigation/routes";
+import { MAP_HREF, rankingHref, ROULETTE_HREF } from "@/components/navigation/routes";
 import type { FoodCategory } from "@/domain/restaurant/category";
 
 /** Un único origen canónico, también al compilar previews o ejecutar en local. */
@@ -49,4 +49,10 @@ export const ROULETTE_METADATA = pageMetadata(
   "No sé qué comer: gira la ruleta | ComiDeli",
   "Gira la ruleta de ComiDeli y te sugiere dónde comer en Cochabamba.",
   ROULETTE_HREF,
+);
+
+export const MAP_METADATA = pageMetadata(
+  "Mapa de dónde comer en Cochabamba | ComiDeli",
+  "Mira en el mapa las pollerías, hamburgueserías y pizzerías de Cochabamba, con su nota, y encuentra las que tienes cerca.",
+  MAP_HREF,
 );
