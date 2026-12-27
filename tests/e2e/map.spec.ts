@@ -356,7 +356,7 @@ test.describe("alto del mapa en celular", () => {
     await locateAt(context, NEAR_POINT);
     await openMap(page);
     const before = await mapBox(page);
-    const header = (await page.locator(".site-header").boundingBox())!;
+    const header = (await page.getByRole("banner").boundingBox())!;
     expect(Math.abs(before.y - (header.y + header.height))).toBeLessThanOrEqual(2);
     expect(Math.abs(before.y + before.height - (await tabsTop(page)))).toBeLessThanOrEqual(2);
 
