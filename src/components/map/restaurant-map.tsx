@@ -67,7 +67,11 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
   const detail = selected !== null || group.length > 0;
   // Sin resultados el aviso va dentro del panel: si está recogido, sube al paso medio para que se vea.
   const panelStep: PanelStep = visible.length === 0 && step === "low" ? "mid" : step;
-  const panelCss = selected ? `${DETAIL_HEIGHT}px` : PANEL_CSS[group.length > 0 ? "mid" : panelStep];
+  // Paso que se dibuja: la lista de una zona va en medio. Se calcula una vez para el CSS y para el encuadre.
+  const drawnStep: PanelStep = group.length > 0 ? "mid" : panelStep;
+  const panelCss = selected ? `${DETAIL_HEIGHT}px` : PANEL_CSS[drawnStep];
+  // Sin resultados el panel nunca baja de medio, tampoco al arrastrarlo.
+  const minStep: PanelStep = visible.length === 0 ? "mid" : "low";
   // La respuesta de "Cerca de mí" llega después del clic: usa los filtros y locales vigentes en ese momento.
   const latest = useRef({ restaurants, filters });
   useEffect(() => {
@@ -189,7 +193,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
     const floating = CREDITS_HEIGHT + (selected ? 0 : actions) + CLEARANCE;
     if (window.matchMedia(SIDE_QUERY).matches) return { ...PHONE_SIDES, top: SIDE_TOP, bottom: floating };
     // El panel puede estar animándose: cuenta el alto al que va, no el que tiene.
-    const panel = selected ? DETAIL_HEIGHT : panelHeight(panelStep, stageRef.current?.clientHeight ?? 0);
+    const panel = selected ? DETAIL_HEIGHT : panelHeight(drawnStep, stageRef.current?.clientHeight ?? 0);
     return { ...PHONE_SIDES, top: (controlsRef.current?.offsetHeight ?? 0) + CLEARANCE, bottom: panel + floating };
   };
 
@@ -312,7 +316,7 @@ export function RestaurantMap({ restaurants }: { restaurants: readonly MapRestau
         >
           {/* Al abrir la ficha la lista solo se oculta: al cerrarla sigue donde estaba. */}
           <div className={cn("contents", detail && "max-lg:invisible")}>
-            {floating ? <PanelHandle step={panelStep} onStep={setStep} stageRef={stageRef} count={count} detail={userLocation ? MAP_TEXT.nearest : null} /> : null}
+            {floating ? <PanelHandle step={panelStep} minStep={minStep} onStep={setStep} stageRef={stageRef} count={count} detail={userLocation ? MAP_TEXT.nearest : null} /> : null}
             <p id="map-privacy" className={cn("px-3 pb-1.5 text-center text-[11px] leading-tight text-ink-muted", floating && "side:absolute side:-top-[6.5rem] side:left-[calc(100%+0.5rem)] side:w-48 side:rounded-lg side:bg-white/90 side:px-2 side:py-1 side:text-left side:shadow-soft", "lg:col-start-1 lg:row-start-2 lg:px-0 lg:pb-2 lg:pt-2 lg:text-right lg:text-xs")}>
               {MAP_TEXT.privacy}
             </p>

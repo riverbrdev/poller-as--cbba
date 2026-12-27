@@ -7,6 +7,8 @@ import { MAP_TEXT } from "./messages";
 
 type PanelHandleProps = {
   step: PanelStep;
+  /** Paso más bajo permitido: "mid" sin resultados, para que el aviso no quede tapado. */
+  minStep: PanelStep;
   onStep: (step: PanelStep) => void;
   /** Contenedor que define el alto del panel con `--panel-h`. */
   stageRef: RefObject<HTMLDivElement | null>;
@@ -18,11 +20,14 @@ type PanelHandleProps = {
 const DRAG_THRESHOLD = 8;
 
 /** Asa del panel: se arrastra o se toca. Con teclado, Enter cambia de altura y las flechas suben o bajan. */
-export function PanelHandle({ step, onStep, stageRef, count, detail }: PanelHandleProps) {
+export function PanelHandle({ step, minStep, onStep, stageRef, count, detail }: PanelHandleProps) {
   const drag = useRef<{ y: number; height: number; moved: boolean } | null>(null);
   const dragged = useRef(false);
   const index = PANEL_STEPS.indexOf(step);
-  const next = PANEL_STEPS[(index + 1) % PANEL_STEPS.length]!;
+  const minIndex = PANEL_STEPS.indexOf(minStep);
+  /** Ningún gesto baja el panel por debajo del paso mínimo. */
+  const atLeastMin = (candidate: PanelStep) => (PANEL_STEPS.indexOf(candidate) < minIndex ? minStep : candidate);
+  const next = atLeastMin(PANEL_STEPS[(index + 1) % PANEL_STEPS.length]!);
 
   const start = (event: PointerEvent<HTMLButtonElement>) => {
     const stage = stageRef.current;
@@ -60,7 +65,7 @@ export function PanelHandle({ step, onStep, stageRef, count, detail }: PanelHand
       drag.current = null;
       return;
     }
-    const target = nearestStep(heightAt(event.clientY, stage), stage.clientHeight);
+    const target = atLeastMin(nearestStep(heightAt(event.clientY, stage), stage.clientHeight));
     dragged.current = true;
     clearDrag(stage, PANEL_CSS[target]);
     onStep(target);
@@ -83,7 +88,7 @@ export function PanelHandle({ step, onStep, stageRef, count, detail }: PanelHand
     const offset = event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0;
     if (!offset) return;
     event.preventDefault();
-    onStep(PANEL_STEPS[Math.min(PANEL_STEPS.length - 1, Math.max(0, index + offset))]!);
+    onStep(PANEL_STEPS[Math.min(PANEL_STEPS.length - 1, Math.max(minIndex, index + offset))]!);
   };
 
   const Chevron = step === "high" ? ChevronDown : ChevronUp;

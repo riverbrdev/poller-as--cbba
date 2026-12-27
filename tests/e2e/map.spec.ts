@@ -345,6 +345,35 @@ test.describe("celular sin resultados", () => {
     await expectMarked(page, entries);
     await expect(onlyRanked(page)).toHaveAttribute("aria-checked", "false");
   });
+
+  test("arrastrar el panel hacia abajo no lo baja de medio y el aviso sigue visible", async ({ page }) => {
+    const empty = FOOD_CATEGORIES.find(
+      (category) => !entries.some((e) => e.restaurant.category === category && e.score.status === "ranked"),
+    );
+    test.skip(!empty, "Con los datos actuales toda comida tiene algún local en el ranking.");
+    await openMap(page);
+    await filters(page).getByRole("button", { name: CATEGORY_TEXT[empty!].name, exact: true }).click();
+    await onlyRanked(page).click();
+    await expect(page.getByText("Ningún local cumple esos filtros.").filter({ visible: true })).toBeVisible();
+
+    // Sin resultados el panel empieza en medio: ese es el mínimo.
+    const mid = await panelTop(page);
+    const box = (await panelHandle(page).boundingBox())!;
+    await page.mouse.move(box.x + 40, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 40, box.y + 320, { steps: 8 });
+    await page.mouse.up();
+    // Espera a que termine la transición de altura (200 ms) antes de medir.
+    await page.waitForTimeout(400);
+    expect(await panelTop(page)).toBeLessThanOrEqual(mid + 1);
+    await expect(page.getByRole("button", { name: "Quitar filtros" }).filter({ visible: true })).toBeInViewport();
+
+    // El teclado respeta el mismo mínimo.
+    await panelHandle(page).focus();
+    await page.keyboard.press("ArrowDown");
+    await page.waitForTimeout(400);
+    expect(await panelTop(page)).toBeLessThanOrEqual(mid + 1);
+  });
 });
 
 test.describe("alto del mapa en celular", () => {
