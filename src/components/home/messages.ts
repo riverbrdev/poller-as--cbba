@@ -70,6 +70,7 @@ export const FOOD_HOME_TEXT = {
 
 export const HEADER_TEXT = {
   restaurants: "Ranking",
+  map: "Mapa",
   christmas: "Navidad",
   versus: "Versus",
   versusLabel: "Versus: duelo en vivo",

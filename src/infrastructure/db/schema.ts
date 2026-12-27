@@ -2,9 +2,11 @@ import { sql } from "drizzle-orm";
 // Rutas relativas con extensión: `pnpm db:seed` corre este archivo con Node, que no conoce el alias "@/".
 import { PANETTONE_SLUGS } from "../../domain/panettone/choices.ts";
 import { FOOD_CATEGORIES } from "../../domain/restaurant/category.ts";
+import { COCHABAMBA_AREA } from "../../domain/restaurant/location.ts";
 import {
   type AnyPgColumn,
   check,
+  doublePrecision,
   index,
   integer,
   pgEnum,
@@ -75,9 +77,20 @@ export const restaurants = pgTable(
     photoUrl: text("photo_url"),
     status: restaurantStatus("status").notNull().default("active"),
     category: foodCategory("category").notNull().default("chicken"),
+    // Spec 004: opcionales; un local sin ubicación solo no sale en el mapa.
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
     createdAt,
   },
-  (table) => [index("restaurants_zone_idx").on(table.zone)],
+  (table) => [
+    index("restaurants_zone_idx").on(table.zone),
+    check("restaurants_location_pair_check", sql`(${table.latitude} is null) = (${table.longitude} is null)`),
+    // Mismos límites que src/domain/restaurant/location.ts. Con NULL el CHECK no rechaza.
+    check(
+      "restaurants_location_area_check",
+      sql`${table.latitude} between ${sql.raw(String(COCHABAMBA_AREA.minLatitude))} and ${sql.raw(String(COCHABAMBA_AREA.maxLatitude))} and ${table.longitude} between ${sql.raw(String(COCHABAMBA_AREA.minLongitude))} and ${sql.raw(String(COCHABAMBA_AREA.maxLongitude))}`,
+    ),
+  ],
 );
 
 export const ratings = pgTable(

@@ -4,7 +4,7 @@ import { ACCOUNT_TEXT } from "@/components/account/messages";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { cn } from "@/components/lib/utils";
 import { StockingIcon } from "@/components/christmas/stocking-icon";
-import { CHRISTMAS_HREF, RANKING_HREF } from "@/components/navigation/routes";
+import { CHRISTMAS_HREF, MAP_HREF, RANKING_HREF } from "@/components/navigation/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { HeaderScroll } from "./header-scroll";
 import { HEADER_TEXT } from "./messages";
@@ -30,6 +30,7 @@ export function SiteHeader({ account, showChristmas = true }: SiteHeaderProps) {
         {/* Bajo 768px la navegación vive en la barra de pestañas de abajo (BottomTabBar): aquí solo queda el logo. */}
         <nav aria-label="Navegación principal" className="ml-auto hidden shrink-0 items-center gap-6 text-sm font-bold md:flex">
           <Link href={RANKING_HREF} className="inline-flex min-h-11 items-center transition-colors hover:text-brand-ink">{HEADER_TEXT.restaurants}</Link>
+          <Link href={MAP_HREF} className="inline-flex min-h-11 items-center transition-colors hover:text-brand-ink">{HEADER_TEXT.map}</Link>
           {showChristmas && (
             <Link href={CHRISTMAS_HREF} className="group inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-brand-ink">
               <StockingIcon className="size-5 transition-transform group-hover:-rotate-12 motion-reduce:transition-none motion-reduce:group-hover:rotate-0" />

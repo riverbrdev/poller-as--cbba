@@ -2,9 +2,11 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { toSlug } from "../../src/domain/restaurant/slug";
+import { parseLocationInput } from "../../src/domain/restaurant/location";
 import {
   type ExistingRestaurant,
   foodRestaurants,
+  foodRestaurantLocations,
   inspectCatalog,
   publishBlockers,
 } from "../../src/infrastructure/db/seed/food-categories-data";
@@ -32,9 +34,14 @@ describe("datos de hamburguesas y pizzas", () => {
     }
   });
 
-  it("cada enlace de mapa lleva coordenadas de Cochabamba", () => {
+  it("las hamburgueserías enlazan a su ficha y las pizzas conservan su enlace por coordenadas", () => {
     for (const r of foodRestaurants) {
-      expect(r.mapsUrl).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=-17\.\d+,-66\.\d+$/);
+      const parsed = parseLocationInput(r.mapsUrl);
+      if (r.category === "burger") {
+        expect(parsed.kind).toBe("short_link");
+      } else {
+        expect(parsed).toEqual({ kind: "coordinates", location: foodRestaurantLocations[r.slug] });
+      }
     }
   });
 });
