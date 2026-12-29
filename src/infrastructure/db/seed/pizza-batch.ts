@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { and, eq, or, sql } from "drizzle-orm";
 import { createDb, type Db } from "../client.ts";
 import { restaurants } from "../schema.ts";
+import { checkDbHost } from "../safe-host.ts";
 import { assertUniqueBatch, inspectPizzaBatch, isPizzaDevEnvironment, pizzaBatch } from "./pizza-batch-data.ts";
 
 async function readReport(db: Db) {
@@ -17,16 +18,23 @@ function validateAssets() {
 }
 
 async function run() {
-  const [mode, ...extra] = process.argv.slice(2);
-  if (extra.length || !["validate", "check", "load", "publish"].includes(mode ?? "")) {
-    throw new Error("Uso: validate | check | load | publish");
+  const [mode, target, ...extra] = process.argv.slice(2);
+  if (extra.length || (target !== undefined && target !== "--production") || !["validate", "check", "load", "publish"].includes(mode ?? "")) {
+    throw new Error("Uso: validate | check | load | publish [--production]");
   }
   validateAssets();
   if (mode === "validate") return;
-  if (!isPizzaDevEnvironment(process.env)) {
+  const production = target === "--production";
+  const productionUrl = process.env.PIZZA_PRODUCTION_DATABASE_URL;
+  const productionHost = "ep-jolly-pine-b6tzzfcu-pooler.c-2.sa-east-1.aws.neon.tech";
+  if (production && !checkDbHost(productionUrl, productionHost).ok) {
+    throw new Error("Abortado: PIZZA_PRODUCTION_DATABASE_URL no coincide con el host de producción confirmado.");
+  }
+  if (!production && !isPizzaDevEnvironment(process.env)) {
     throw new Error("Abortado antes de conectar: DATABASE_URL debe coincidir con SEED_EXPECTED_DB_HOST y E2E_EXPECTED_DB_HOST de DEV. No se permite producción.");
   }
-  const db = createDb();
+  console.log(`Destino: ${production ? "PRODUCCIÓN" : "DEV"}.`);
+  const db = createDb(production ? productionUrl : undefined);
   const before = await readReport(db);
   console.log("Estado inicial:", JSON.stringify(before));
   if (before.conflicts.length) throw new Error(`Conflictos de identidad o datos: ${before.conflicts.join(", ")}. No se modificó nada.`);
