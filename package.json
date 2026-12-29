@@ -25,6 +25,10 @@
     "db:seed:pizza:check": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/pizza-batch.ts check",
     "db:seed:pizza:load": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/pizza-batch.ts load",
     "db:seed:pizza:publish": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/pizza-batch.ts publish",
+    "db:seed:burger:validate": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/burger-batch.ts validate",
+    "db:seed:burger:check": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/burger-batch.ts check",
+    "db:seed:burger:load": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/burger-batch.ts load",
+    "db:seed:burger:publish": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/burger-batch.ts publish",
     "test:e2e": "playwright test",
     "db:seed:locations:check": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/load-locations.ts check",
     "db:seed:locations:load": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/load-locations.ts load"
