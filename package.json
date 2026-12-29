@@ -21,6 +21,10 @@
     "db:seed:food:publish": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/food-categories.ts publish",
     "db:seed:food:unpublish": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/food-categories.ts unpublish",
     "db:seed:food:map-links": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/food-categories.ts map-links",
+    "db:seed:pizza:validate": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/pizza-batch.ts validate",
+    "db:seed:pizza:check": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/pizza-batch.ts check",
+    "db:seed:pizza:load": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/pizza-batch.ts load",
+    "db:seed:pizza:publish": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/pizza-batch.ts publish",
     "test:e2e": "playwright test",
     "db:seed:locations:check": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/load-locations.ts check",
     "db:seed:locations:load": "node --env-file-if-exists=.env.local src/infrastructure/db/seed/load-locations.ts load"
