@@ -1,11 +1,12 @@
 import type { RatingScores } from "@/domain/rating/criteria";
+import type { FoodCategory } from "@/domain/restaurant/category";
 
 /** Filtros de la lista de reseñas. */
 export type ReviewFilter = "all" | "featured" | "with-comment";
 
 /**
- * Reseña tal como la devuelve el repositorio. Del autor solo trae `username` y `avatarUrl`:
- * nunca `name`, `email` ni su id (SPEC §3).
+ * Reseña interna del repositorio. El correo candidato es privado y solo se usa
+ * en el servidor para comprobar la lista de administradores; nunca sale en el DTO.
  * `comment` ya viene `null` si el comentario fue ocultado por moderación (comment_status = 'hidden').
  */
 export type ReviewRow = {
@@ -13,6 +14,9 @@ export type ReviewRow = {
   restaurantId: string;
   authorUsername: string | null;
   authorAvatarUrl: string | null;
+  authorValidRatingCount: number;
+  /** Solo para una cuenta admin de Google con username; no es información pública. */
+  authorAdminCandidateEmail: string | null;
   scores: RatingScores;
   comment: string | null;
   helpfulCount: number;
@@ -25,6 +29,11 @@ export type ReviewCounts = { all: number; withComment: number; featured: number 
 export type PersonalReviewRow = {
   id: string;
   restaurantName: string;
+  restaurantSlug: string;
+  restaurantPhotoUrl: string | null;
+  restaurantCategory: FoodCategory;
+  restaurantStatus: "active" | "hidden";
+  ratingStatus: "visible" | "hidden";
   scores: RatingScores;
   comment: string | null;
   createdAt: Date;

@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { ChevronLeft } from "lucide-react";
 import { signOutAction } from "@/app/_actions/auth";
 import { AppTabBar } from "@/app/_components/app-tab-bar";
-import { HeaderAccount } from "@/app/_components/header-account";
+import { getViewerAccount, HeaderAccount } from "@/app/_components/header-account";
 import { ACCOUNT_TEXT } from "@/components/account/messages";
 import { ProfileCard } from "@/components/account/profile-card";
 import { PROFILE_HREF } from "@/components/account/routes";
@@ -66,7 +66,9 @@ async function MyProfile() {
     // La cuenta ya no existe (por ejemplo, se borró): la sesión no sirve.
     redirect(`/login?callbackUrl=${callbackUrl}`);
   }
-  return <ProfileCard profile={profile} signOut={signOutAction} />;
+  // La insignia honorífica comparte la misma comprobación de admin que el panel.
+  const account = await getViewerAccount();
+  return <ProfileCard profile={profile} isAdmin={account?.isAdmin === true} signOut={signOutAction} />;
 }
 
 function ProfileSkeleton() {

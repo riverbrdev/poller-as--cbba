@@ -1,4 +1,4 @@
-import { and, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { PersonalReviewReader, ReviewFilter, ReviewRepository, ReviewRow } from "@/application/ports/review-repository";
 import type { Db } from "./client";
 import { ratingHelpfulVotes, ratings, restaurants, users } from "./schema";
@@ -37,6 +37,11 @@ export function createDrizzleReviewRepository(db: Db): ReviewRepository & Person
         .select({
           id: ratings.id,
           restaurantName: restaurants.name,
+          restaurantSlug: restaurants.slug,
+          restaurantPhotoUrl: restaurants.photoUrl,
+          restaurantCategory: restaurants.category,
+          restaurantStatus: restaurants.status,
+          ratingStatus: ratings.status,
           scores: {
             flavor: ratings.flavorScore,
             portion: ratings.portionScore,
@@ -57,9 +62,10 @@ export function createDrizzleReviewRepository(db: Db): ReviewRepository & Person
         .select({
           id: ratings.id,
           restaurantId: ratings.restaurantId,
-          // Del autor solo lo público: nunca name ni email.
+          authorId: ratings.userId,
           authorUsername: users.username,
           authorAvatarUrl: users.avatarUrl,
+          authorAdminCandidateEmail: sql<string | null>`case when ${users.role} = 'admin' and ${users.googleId} is not null and ${users.username} is not null then ${users.email} else null end`,
           flavorScore: ratings.flavorScore,
           portionScore: ratings.portionScore,
           serviceScore: ratings.serviceScore,
@@ -75,12 +81,32 @@ export function createDrizzleReviewRepository(db: Db): ReviewRepository & Person
         .orderBy(...orderFor(filter))
         .limit(limit);
 
+      if (rows.length === 0) return [];
+
+      const authorIds = [...new Set(rows.map((row) => row.authorId))];
+      const counts = await db
+        .select({
+          authorId: ratings.userId,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(ratings)
+        .innerJoin(restaurants, eq(restaurants.id, ratings.restaurantId))
+        .where(and(
+          inArray(ratings.userId, authorIds),
+          eq(ratings.status, "visible"),
+          eq(restaurants.status, "active"),
+        ))
+        .groupBy(ratings.userId);
+      const countsByAuthor = new Map(counts.map((row) => [row.authorId, Number(row.count)]));
+
       return rows.map(
         (row): ReviewRow => ({
           id: row.id,
           restaurantId: row.restaurantId,
           authorUsername: row.authorUsername,
           authorAvatarUrl: row.authorAvatarUrl,
+          authorValidRatingCount: countsByAuthor.get(row.authorId) ?? 0,
+          authorAdminCandidateEmail: row.authorAdminCandidateEmail,
           scores: {
             flavor: row.flavorScore,
             portion: row.portionScore,

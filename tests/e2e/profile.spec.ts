@@ -42,6 +42,8 @@ test("con sesión: menú del avatar → Mi perfil → Cerrar sesión", async ({ 
   await expect(card.getByRole("heading", { name: user.name })).toBeVisible();
   await expect(card.getByText(user.email)).toBeVisible();
   await expect(card.getByText("Correo y contraseña")).toBeVisible();
+  await expect(page.getByText("Principiante", { exact: true })).toBeVisible();
+  await expect(page.getByText("Calificaciones válidas", { exact: true }).locator("..").getByText("0", { exact: true })).toBeVisible();
 
   await page.getByRole("main").getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/$/);

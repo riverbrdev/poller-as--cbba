@@ -136,6 +136,7 @@ test.describe("reseñas y conexión con el voto (US2)", () => {
     const first = reviewList(page).getByRole("article").first();
     await expect(first).toContainText(`@${user.username}`);
     await expect(first).toContainText(comment);
+    await expect(first.getByText("Principiante", { exact: true })).toBeVisible();
     await expect(first.getByText("Tu reseña")).toBeVisible();
     // Nunca se muestran el nombre ni el correo del autor.
     await expect(reviewList(page)).not.toContainText(user.email);

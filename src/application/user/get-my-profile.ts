@@ -1,5 +1,6 @@
 import type { PersonalReviewReader, PersonalReviewRow } from "@/application/ports/review-repository";
 import { overallScore } from "@/domain/rating/criteria";
+import { getGastronomicRank, type GastronomicRank } from "@/domain/user/gastronomic-rank";
 import type { UserRecord, UserRepository } from "@/application/ports/user-repository";
 
 export type SignInMethod = "google" | "password";
@@ -16,6 +17,8 @@ export type MyProfile = {
   email: string;
   avatarUrl: string | null;
   signInMethod: SignInMethod;
+  validRatingCount: number;
+  rank: GastronomicRank;
   reviews: PersonalReview[];
 };
 
@@ -29,17 +32,20 @@ export function createGetMyProfile(deps: { users: UserRepository; reviews: Perso
       return null;
     }
     const reviews = await deps.reviews.listByAuthor(user.id);
+    const validRatingCount = reviews.filter(
+      (review) => review.ratingStatus === "visible" && review.restaurantStatus === "active",
+    ).length;
     return {
       name: user.name,
       username: user.username,
       email: user.email,
       avatarUrl: user.avatarUrl,
       signInMethod: signInMethodOf(user),
-      reviews: reviews.map(({ id, restaurantName, scores, comment, createdAt }) => ({
-        id,
-        restaurantName,
+      validRatingCount,
+      rank: getGastronomicRank(validRatingCount),
+      reviews: reviews.map(({ scores, createdAt, ...review }) => ({
+        ...review,
         overall: overallScore(scores) ?? 0,
-        comment,
         createdAt: createdAt.toISOString(),
       })),
     };

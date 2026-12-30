@@ -6,6 +6,8 @@ import type { Review } from "@/application/rating/list-restaurant-reviews";
 import { criteriaFor } from "@/domain/rating/criteria";
 import type { FoodCategory } from "@/domain/restaurant/category";
 import { initialsFrom } from "@/components/account/initials";
+import { REVIEW_BADGE_NAMES } from "@/components/account/messages";
+import { RankBadge } from "@/components/account/rank-badge";
 import { REVIEW_TEXT } from "./messages";
 import { RelativeTime } from "./relative-time";
 import { MyReviewBadge } from "./viewer-state";
@@ -19,13 +21,13 @@ type ReviewCardProps = {
 
 /** Una reseña: @usuario, fecha, nota del voto, las 4 notas y el comentario. Nunca nombre ni correo. */
 export function ReviewCard({ review, category, helpfulSlot }: ReviewCardProps) {
-  const { username, avatarUrl } = review.author;
+  const { username, avatarUrl, badges } = review.author;
   const overall = review.overall.toFixed(1);
 
   return (
     <article id={`resena-${review.id}`} className="rounded-2xl border border-line bg-white p-4 shadow-soft sm:p-5">
       <header className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-start gap-3">
           <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-soft text-sm font-extrabold text-brand-ink">
             {avatarUrl ? (
               <Image src={avatarUrl} alt={REVIEW_TEXT.avatarAlt(username)} fill sizes="2.5rem" className="object-cover" />
@@ -35,9 +37,19 @@ export function ReviewCard({ review, category, helpfulSlot }: ReviewCardProps) {
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-extrabold text-ink">@{username}</p>
-            <p className="text-xs text-ink-muted">
-              <RelativeTime iso={review.createdAt} />
-            </p>
+            <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <ul className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                {badges.map((badge) => (
+                  <li key={badge} className="flex min-w-0 items-center gap-1 text-[11px] leading-tight font-medium text-ink-muted">
+                    <RankBadge rank={badge} size="compact" />
+                    <span>{REVIEW_BADGE_NAMES[badge]}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[11px] leading-tight text-ink-muted">
+                <RelativeTime iso={review.createdAt} />
+              </p>
+            </div>
           </div>
         </div>
         <p

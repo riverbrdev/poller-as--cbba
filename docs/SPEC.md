@@ -75,6 +75,15 @@ Web app de entretenimiento donde la gente de Cochabamba califica pollerías y se
 - **Admin** (protegido; solo los admins ven "Panel de administración" en el menú de su cuenta): al iniciar sesión, un admin entra directo a esta pantalla; para el resto responde como página inexistente. Primera entrega (spec 003): saludo y aviso de "próximamente". Después: analíticas de votos (004), moderación de comentarios con lista de palabras prohibidas + IA (005), cola de sugerencias, reportes y ocultar pollerías.
 - **Compartir**: preview (Open Graph) en cada perfil y en el ranking.
 
+### Rangos gastronómicos en Mi perfil
+
+- Principiante: 0–4 calificaciones válidas; Explorador ComiDeli: 5–19; Foodie experto: 20–39; Crítico gastronómico: 40–99; Leyenda ComiDeli: 100 o más.
+- Cuenta cada calificación visible de un local activo, con o sin comentario. Ocultar solo el comentario no afecta el rango. Las demás calificaciones se conservan en el historial privado, pero no suman al rango. El rango y el progreso se calculan a partir de los datos existentes, no se almacenan.
+- El perfil muestra el contador de calificaciones válidas, rango actual, progreso hacia el siguiente rango e historial privado de locales calificados.
+- Administrador es una insignia honorífica adicional, que solo se muestra si la comprobación de acceso de administrador del servidor resulta exitosa. No otorga permisos y no depende del nombre de usuario.
+- Influencer es una insignia honorífica reservada a asignación administrativa futura; no se concede automáticamente ni se asigna a ninguna cuenta en esta entrega.
+- En las reseñas públicas, incluso para visitantes sin sesión, se muestra el rango gastronómico actualizado del autor; si es administrador autorizado, se muestra solamente Administrador. Cuando se habilite la asignación de Influencer, se mostrará junto al rango gastronómico, salvo que sea administrador. No se publican correos, nombres reales ni identificadores de cuenta.
+
 ## 6. Requisitos no funcionales
 
 - **Responsive real**: diseñado primero para 360px de ancho. Sin anchos fijos en px.

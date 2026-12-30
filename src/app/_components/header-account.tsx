@@ -13,7 +13,7 @@ type ViewerAccount = { user: MenuUser; isAdmin: boolean } | null;
  * La cuenta de quien mira la página. El header y la barra de abajo la piden en el mismo pedido:
  * cache() hace que la sesión y la comprobación de admin se consulten una sola vez.
  */
-const getViewerAccount = cache(async (): Promise<ViewerAccount> => {
+export const getViewerAccount = cache(async (): Promise<ViewerAccount> => {
   await connection();
   const session = await auth();
   if (!session?.user.id) {

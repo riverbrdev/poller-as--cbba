@@ -169,7 +169,9 @@ export function createFakeRestaurantLocationRepository(
 }
 
 /** Reseña del fake: como la fila de la base, con el autor y los estados de moderación. */
-export type FakeReview = Omit<ReviewRow, "comment"> & {
+export type FakeReview = Omit<ReviewRow, "comment" | "authorValidRatingCount" | "authorAdminCandidateEmail"> & {
+  authorValidRatingCount?: number;
+  authorAdminCandidateEmail?: string | null;
   authorId: string;
   /** Comentario tal como se guardó (antes de aplicar la moderación). */
   comment: string | null;
@@ -199,6 +201,8 @@ export function createFakeReviewRepository(reviews: FakeReview[]): ReviewReposit
     restaurantId: review.restaurantId,
     authorUsername: review.authorUsername,
     authorAvatarUrl: review.authorAvatarUrl,
+    authorValidRatingCount: review.authorValidRatingCount ?? reviews.filter((item) => item.authorId === review.authorId && isPublic(item)).length,
+    authorAdminCandidateEmail: review.authorAdminCandidateEmail ?? null,
     scores: review.scores,
     comment: review.commentVisible === false ? null : review.comment,
     helpfulCount: review.helpfulCount,

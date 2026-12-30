@@ -21,8 +21,8 @@ function review(index: number, overrides: Partial<FakeReview> = {}): FakeReview 
   };
 }
 
-function list(reviews: FakeReview[]) {
-  return createListRestaurantReviews({ reviews: createFakeReviewRepository(reviews) });
+function list(reviews: FakeReview[], adminEmails: ReadonlySet<string> = new Set()) {
+  return createListRestaurantReviews({ reviews: createFakeReviewRepository(reviews), adminEmails });
 }
 
 describe("listRestaurantReviews", () => {
@@ -82,10 +82,44 @@ describe("listRestaurantReviews", () => {
   it("del autor solo expone username y avatar, nunca nombre, correo ni id", async () => {
     const result = await list([review(1)])({ restaurantId: "r1", filter: "all", limit: 10 });
     const [first] = result.reviews;
-    expect(Object.keys(first!.author).sort()).toEqual(["avatarUrl", "username"]);
+    expect(Object.keys(first!.author).sort()).toEqual(["avatarUrl", "badges", "username"]);
+    expect(first!.author.badges).toEqual(["beginner"]);
+    expect(first!.author).not.toHaveProperty("validRatingCount");
+    expect(first!.author).not.toHaveProperty("email");
     expect(first).not.toHaveProperty("userId");
     expect(first).not.toHaveProperty("authorId");
     expect(JSON.stringify(first)).not.toContain("user-1");
+  });
+
+  it("cuenta votos visibles de locales activos incluso sin comentario visible", async () => {
+    const authorId = "same-author";
+    const votes = [
+      review(1, { authorId }),
+      review(2, { authorId, restaurantId: "r2", commentVisible: false }),
+      review(3, { authorId, restaurantId: "r3", comment: null }),
+      review(4, { authorId, restaurantId: "r4" }),
+      review(5, { authorId, restaurantId: "r5" }),
+      review(6, { authorId, restaurantId: "r6", visible: false }),
+      review(7, { authorId, restaurantId: "r7", restaurantActive: false }),
+    ];
+    const result = await list(votes)({ restaurantId: "r1", filter: "all", limit: 10 });
+    expect(result.reviews[0]?.author.badges).toEqual(["explorer"]);
+  });
+
+  it("muestra solo admin autorizado y vuelve al rango si se revoca el correo", async () => {
+    const email = "admin@example.com";
+    const reviews = [review(1, { authorAdminCandidateEmail: email, authorValidRatingCount: 100 })];
+    const args = { restaurantId: "r1", filter: "all" as const, limit: 10 };
+    const authorized = await list(reviews, new Set([email]))(args);
+    expect(authorized.reviews[0]?.author.badges).toEqual(["admin"]);
+    const revoked = await list(reviews)(args);
+    expect(revoked.reviews[0]?.author.badges).toEqual(["legend"]);
+    expect(JSON.stringify(authorized)).not.toContain(email);
+  });
+
+  it("no concede influencer automáticamente", async () => {
+    const result = await list([review(1, { authorValidRatingCount: 100 })])({ restaurantId: "r1", filter: "all", limit: 10 });
+    expect(result.reviews[0]?.author.badges).toEqual(["legend"]);
   });
 
   it("sin username muestra el genérico", async () => {

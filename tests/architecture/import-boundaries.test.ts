@@ -21,7 +21,7 @@ describe("límites entre capas", () => {
     ["src/application/rate-restaurant.ts", "next/headers"],
   ])("%s no puede importar %s", async (filePath, importPath) => {
     expect(await restrictedImportErrors(filePath, importPath)).toHaveLength(1);
-  });
+  }, 15_000); // ESLint carga su configuración en frío en la primera comprobación.
 
   it.each([
     ["src/app/page.tsx", "@/application/rate-restaurant"],

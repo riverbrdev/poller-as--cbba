@@ -90,7 +90,7 @@ export const useCases = {
   getRestaurantDetail: createGetRestaurantDetail({ restaurants, ratings }),
   rateRestaurant: createRateRestaurant({ users, restaurants, ratings }),
   getMyRating: createGetMyRating({ ratings }),
-  listRestaurantReviews: createListRestaurantReviews({ reviews }),
+  listRestaurantReviews: createListRestaurantReviews({ reviews, adminEmails }),
   getViewerReviewState: createGetViewerReviewState({ users, ratings, helpfulVotes }),
   setReviewHelpful: createSetReviewHelpful({ users, reviews, helpfulVotes }),
   joinRaffle: createJoinRaffle({ users, raffle, now }),

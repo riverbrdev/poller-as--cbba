@@ -92,3 +92,34 @@ Antes de dar una tarea por terminada, correr `pnpm lint`, `pnpm typecheck` y `pn
 - Si una decisión no está definida en `docs/SPEC.md`, preguntar en vez de asumir.
 - No tocar migraciones ya aplicadas; crear una nueva.
 - Nunca escribir secretos en el código ni en archivos versionados. Las variables van en `.env.local` (ignorado por git) y se documentan en `.env.example`.
+
+## Orquestación multiagente (Codex)
+
+El agente principal del chat actúa como **Orquestador y Tech Lead**. Los perfiles personalizados se definen en `.codex/agents/` y su configuración en `.codex/config.toml` (máximo dos subagentes concurrentes, aparte del principal). Si el cliente no ha cargado estos perfiles, informa de la limitación; no simules que fueron invocados.
+
+### Especialidades
+
+| Agente | Responsabilidad principal |
+|---|---|
+| `frontend` | UI en `src/components/` y presentación de `src/app/`; responsive, accesibilidad y experiencia de usuario. |
+| `backend` | Reglas en `src/domain/`, casos de uso y ports en `src/application/`, composición, APIs, acciones y autenticación/autorización. |
+| `database` | Esquema, repositorios y consultas de `src/infrastructure/db/`, migraciones de `drizzle/`, constraints e integridad. |
+| `qa` | Pruebas unitarias, integración, arquitectura, e2e y regresiones; escribe solo pruebas asignadas. |
+| `code_reviewer` | Revisión independiente de seguridad, arquitectura, corrección, Clean Code, SOLID y mantenibilidad; no modifica archivos. |
+
+### Flujo del Tech Lead
+
+1. Lee las instrucciones aplicables y `docs/SPEC.md`, analiza la tarea, define alcance y criterios de aceptación. Si afecta varias capas, presenta un plan corto y espera confirmación antes de implementar.
+2. Selecciona únicamente los perfiles necesarios. Para modificaciones triviales o tareas que no ganan con la delegación, trabaja directamente sin iniciar subagentes.
+3. Divide el trabajo en tareas con entregables, archivos asignados y dependencias explícitas. Acuerda primero los contratos que compartan frontend, backend y database. Ejecuta en paralelo únicamente subtareas independientes, con un máximo de dos subagentes simultáneos; encola las demás y cierra o libera sesiones terminadas cuando sea necesario.
+4. Asigna un único responsable de escritura por archivo a la vez. Los archivos compartidos (ports, composición, páginas mixtas, configuración, etc.) se editan de forma secuencial y coordinada. Cada subagente trabaja dentro de su alcance, informa bloqueos y no crea otros subagentes.
+5. Integra y revisa los resultados; resuelve incompatibilidades, preserva cambios ajenos y verifica el diff. Para funcionalidades importantes, asigna validación a `qa` y revisión independiente a `code_reviewer` sobre el trabajo integrado; arráncalos en paralelo si no hay interferencias. Corrige hallazgos y vuelve a verificar.
+6. Antes de concluir, ejecuta `pnpm lint`, `pnpm typecheck` y `pnpm test`, además de las pruebas e2e pertinentes. Informa resultados reales, cambios, riesgos y bloqueos. No des por completada una tarea con fallos pendientes.
+
+### Modo económico equilibrado
+
+- Modelo preferido del orquestador: GPT-6.2 Sol, razonamiento medio. Frontend, backend y database: GPT-6.1 Terra, razonamiento medio. QA: GPT-6.1 Terra, razonamiento bajo. Code reviewer: GPT-6.2 Sol, razonamiento medio.
+- Limita la delegación a tareas donde aporte valor. Evita duplicar exploraciones y comparte contratos y resúmenes breves. Para tareas críticas o complejas (autenticación, seguridad, integridad o migraciones), el orquestador con Sol asume o revisa personalmente el trabajo delicado y coordina la revisión independiente; no presupongas que se puede sustituir el modelo fijado de un perfil al invocarlo.
+- Si el cliente no admite un modelo o nivel de razonamiento configurado, informa al usuario y acuerda una alternativa antes de utilizar un perfil distinto.
+
+**Límites:** ningún agente puede realizar commits, push, despliegues, migraciones o seeds contra producción ni cambios en producción sin autorización explícita del usuario. Las migraciones y seeds en otros entornos también requieren autorización explícita y verificar el destino. No amplíes permisos ni expongas secretos. Las reglas de arquitectura y seguridad existentes siguen vigentes.
