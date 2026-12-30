@@ -4,7 +4,8 @@ export type ViewerState = {
   helpfulRatingIds: string[];
   canMarkHelpful: boolean;
   signedIn: boolean;
+  isFavorite: boolean;
 };
 
 /** Estado de quien no ingresó: no hace falta consultar la base. */
-export const ANONYMOUS_VIEWER: ViewerState = { myRatingId: null, helpfulRatingIds: [], canMarkHelpful: false, signedIn: false };
+export const ANONYMOUS_VIEWER: ViewerState = { myRatingId: null, helpfulRatingIds: [], canMarkHelpful: false, signedIn: false, isFavorite: false };

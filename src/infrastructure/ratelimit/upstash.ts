@@ -11,6 +11,8 @@ export const RATE_LIMIT_RULES = {
   rating: { name: "rating", limit: 10, window: "1 h" },
   // SPEC regla 9: 60 marcas "Útil" por usuario por hora (clave user:<id>).
   helpful: { name: "helpful", limit: 60, window: "1 h" },
+  // Favoritos: 60 guardar o quitar por usuario por hora (clave user:<id>).
+  favorite: { name: "favorite", limit: 60, window: "1 h" },
   // Sorteo: 5 intentos de participación por usuario por hora (clave user:<id>).
   raffle: { name: "raffle", limit: 5, window: "1 h" },
   // Especial Navidad: 5 intentos de voto por usuario por hora (clave user:<id>).

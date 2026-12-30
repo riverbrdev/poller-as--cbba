@@ -13,7 +13,7 @@ export const FALLBACK_USERNAME = "Usuario";
 /** Reseña pública: identidad visible e insignias, sin datos privados del autor. */
 export type Review = {
   id: string;
-  author: { username: string; avatarUrl: string | null; badges: PublicReviewBadgeId[] };
+  author: { username: string; hasUsername: boolean; avatarUrl: string | null; badges: PublicReviewBadgeId[] };
   scores: RatingScores;
   /** Promedio simple de los 4 criterios del voto, con 1 decimal. */
   overall: number;
@@ -30,6 +30,7 @@ function toReview(row: ReviewRow, adminEmails: AdminAllowlist): Review {
     id: row.id,
     author: {
       username: row.authorUsername ?? FALLBACK_USERNAME,
+      hasUsername: Boolean(row.authorUsername),
       avatarUrl: row.authorAvatarUrl,
       badges: getPublicReviewBadges({
         validRatingCount: row.authorValidRatingCount,

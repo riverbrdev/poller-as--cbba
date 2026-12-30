@@ -5,11 +5,13 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ChevronLeft } from "lucide-react";
 import { signOutAction } from "@/app/_actions/auth";
+import { setFavoriteAction, setFavoritesVisibilityAction } from "@/app/_actions/favorites";
 import { AppTabBar } from "@/app/_components/app-tab-bar";
 import { getViewerAccount, HeaderAccount } from "@/app/_components/header-account";
 import { ACCOUNT_TEXT } from "@/components/account/messages";
 import { ProfileCard } from "@/components/account/profile-card";
 import { PROFILE_HREF } from "@/components/account/routes";
+import { FavoritesSection } from "@/components/favorites/favorites-section";
 import { SeasonalSiteHeader } from "@/app/_components/seasonal-site-header";
 import { ParticipateLink } from "@/components/home/site-header";
 import { auth } from "@/composition/auth";
@@ -67,8 +69,18 @@ async function MyProfile() {
     redirect(`/login?callbackUrl=${callbackUrl}`);
   }
   // La insignia honorífica comparte la misma comprobación de admin que el panel.
-  const account = await getViewerAccount();
-  return <ProfileCard profile={profile} isAdmin={account?.isAdmin === true} signOut={signOutAction} />;
+  const [account, favorites] = await Promise.all([getViewerAccount(), useCases.listMyFavorites(session.user.id)]);
+  return (
+    <ProfileCard profile={profile} isAdmin={account?.isAdmin === true} signOut={signOutAction}>
+      <FavoritesSection
+        favorites={favorites}
+        isPublic={profile.favoritesPublic}
+        username={profile.username}
+        setFavorite={setFavoriteAction}
+        setVisibility={setFavoritesVisibilityAction}
+      />
+    </ProfileCard>
+  );
 }
 
 function ProfileSkeleton() {

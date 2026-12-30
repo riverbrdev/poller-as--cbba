@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { RatingRecord } from "@/application/ports/rating-repository";
 import type { UserRecord } from "@/application/ports/user-repository";
 import { createGetViewerReviewState } from "@/application/rating/get-viewer-review-state";
-import { createFakeHelpfulVoteRepository, createFakeRatingRepository, createFakeUserRepository } from "./fakes";
+import {
+  createFakeFavoriteRepository,
+  createFakeHelpfulVoteRepository,
+  createFakeRatingRepository,
+  createFakeUserRepository,
+} from "./fakes";
 
 function user(id: string, username: string | null): UserRecord {
   return { id, username, googleId: `g-${id}`, passwordHash: null, name: `Nombre ${id}`, email: `${id}@example.com`, avatarUrl: null, role: "user" };
@@ -19,12 +24,16 @@ const vote: RatingRecord = {
 
 function setup() {
   const helpfulVotes = createFakeHelpfulVoteRepository();
+  const favorites = createFakeFavoriteRepository([
+    { restaurantId: "r1", slug: "r1", name: "R1", zone: "Centro", category: "chicken", photoUrl: null, scores: null },
+  ]);
   const get = createGetViewerReviewState({
+    favorites,
     users: createFakeUserRepository([user("u1", "berni"), user("u2", "carla"), user("u3", null)]),
     ratings: createFakeRatingRepository([vote]),
     helpfulVotes,
   });
-  return Object.assign(get, { helpfulVotes });
+  return Object.assign(get, { helpfulVotes, favorites });
 }
 
 describe("getViewerReviewState", () => {
@@ -33,7 +42,15 @@ describe("getViewerReviewState", () => {
       myRatingId: null,
       canMarkHelpful: true,
       helpfulRatingIds: [],
+      isFavorite: false,
     });
+  });
+
+  it("indica si tiene la pollería en favoritos", async () => {
+    const get = setup();
+    await get.favorites.addIfRestaurantActive("u2", "r1");
+    expect((await get({ userId: "u2", restaurantId: "r1", ratingIds: [] })).isFavorite).toBe(true);
+    expect((await get({ userId: "u1", restaurantId: "r1", ratingIds: [] })).isFavorite).toBe(false);
   });
 
   it("con voto: devuelve el id de su voto", async () => {

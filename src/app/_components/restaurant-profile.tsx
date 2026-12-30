@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { setFavoriteAction } from "@/app/_actions/favorites";
 import { setHelpfulAction } from "@/app/_actions/helpful";
 import { AppTabBar } from "@/app/_components/app-tab-bar";
 import { HeaderAccount } from "@/app/_components/header-account";
@@ -156,28 +157,28 @@ async function RestaurantDetail({ params, searchParams, section }: RestaurantPro
     <main className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-8 sm:pt-8">
       <BackHomeLink href={rankingHref(category)} label={DETAIL_TEXT.backToRanking} />
 
-      <div className="mt-3 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-10">
-        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
-          <RestaurantDetailHero
-            name={restaurant.name}
-            zone={restaurant.zone}
-            address={restaurant.address}
-            photoUrl={restaurant.photoUrl}
-            mapsUrl={restaurant.mapsUrl}
-            badge={positionBadge(detail)}
-            ranked={detail.status === "ranked"}
-          />
-          <ScoreSummary
-            category={category}
-            display={display?.text ?? null}
-            label={display?.label ?? null}
-            voteCountText={DETAIL_TEXT.votes(detail.voteCount)}
-            criteria={criteria}
-          />
-          <DetailActions slug={restaurant.slug} name={restaurant.name} category={category} />
-        </div>
+      <ViewerStateProvider value={viewerState}>
+        <div className="mt-3 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-10">
+          <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
+            <RestaurantDetailHero
+              name={restaurant.name}
+              zone={restaurant.zone}
+              address={restaurant.address}
+              photoUrl={restaurant.photoUrl}
+              mapsUrl={restaurant.mapsUrl}
+              badge={positionBadge(detail)}
+              ranked={detail.status === "ranked"}
+            />
+            <ScoreSummary
+              category={category}
+              display={display?.text ?? null}
+              label={display?.label ?? null}
+              voteCountText={DETAIL_TEXT.votes(detail.voteCount)}
+              criteria={criteria}
+            />
+            <DetailActions restaurantId={restaurantId} slug={restaurant.slug} name={restaurant.name} category={category} setFavorite={setFavoriteAction} />
+          </div>
 
-        <ViewerStateProvider value={viewerState}>
           <ReviewsSection
             category={category}
             basePath={restaurantHref(restaurant)}
@@ -192,8 +193,8 @@ async function RestaurantDetail({ params, searchParams, section }: RestaurantPro
               <HelpfulButton ratingId={review.id} slug={restaurant.slug} category={category} initialCount={review.helpfulCount} action={setHelpfulAction} />
             )}
           />
-        </ViewerStateProvider>
-      </div>
+        </div>
+      </ViewerStateProvider>
     </main>
     </>
   );
