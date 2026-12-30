@@ -1,3 +1,11 @@
+import { createCloseRoom } from "@/application/room/close-room";
+import { createCreateRoom } from "@/application/room/create-room";
+import { createGetRoom } from "@/application/room/get-room";
+import { createListMyRooms } from "@/application/room/list-my-rooms";
+import { createPurgeRooms } from "@/application/room/purge-rooms";
+import { createVoteRoom } from "@/application/room/vote-room";
+import { createDrizzleRoomRepository } from "@/infrastructure/db/room-repository";
+import { roomSecrets } from "@/infrastructure/random/room-secrets";
 import { createGetPanettoneVoting } from "@/application/panettone/get-panettone-voting";
 import { createVotePanettone } from "@/application/panettone/vote-panettone";
 import { createGetVersus, createVoteVersus } from "@/application/versus/versus";
@@ -72,8 +80,15 @@ const adminEmails = parseAdminAllowlist(process.env.ADMIN_EMAILS);
 const getAdminAccess = createGetAdminAccess({ users, adminEmails });
 const raffle = createDrizzleRaffleRepository(db);
 const now = () => new Date();
+const rooms = createDrizzleRoomRepository(db);
 
 export const useCases = {
+  createRoom: createCreateRoom({ users, restaurants, rooms, secrets: roomSecrets, now }),
+  voteRoom: createVoteRoom({ users, rooms, secrets: roomSecrets, now }),
+  closeRoom: createCloseRoom({ rooms, now }),
+  getRoom: createGetRoom({ rooms, secrets: roomSecrets, now }),
+  listMyRooms: createListMyRooms({ rooms, now }),
+  purgeRooms: createPurgeRooms({ rooms, now }),
   getPanettoneVoting: createGetPanettoneVoting({ votes: panettoneVotes }),
   votePanettone: createVotePanettone({ votes: panettoneVotes, users }),
   getVersus: createGetVersus({ votes: versusVotes, restaurants, users }),
@@ -132,4 +147,7 @@ export const rateLimiters = {
   raffle: createIpRateLimiter(RATE_LIMIT_RULES.raffle),
   // Se usa con la clave `user:<id>`.
   panettoneVote: createIpRateLimiter(RATE_LIMIT_RULES.panettoneVote),
+  // Se usa con la clave `user:<id>`.
+  roomCreate: createIpRateLimiter(RATE_LIMIT_RULES.roomCreate),
+  roomVote: createIpRateLimiter(RATE_LIMIT_RULES.roomVote),
 };

@@ -17,7 +17,7 @@ export const proxy = auth((request) => {
 });
 
 export const config = {
-  // Se omiten estáticos, las rutas de Auth.js y el resultado público del duelo (se consulta cada 30 s):
-  // deben responder siempre, sin redirecciones.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/auth|api/versus).*)"],
+  // Se omiten estáticos, las rutas de Auth.js y lo público que la pantalla consulta cada pocos segundos
+  // (duelo y salas): debe responder siempre, sin redirecciones ni cookies de sesión.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/auth|api/versus|api/salas/).*)"],
 };

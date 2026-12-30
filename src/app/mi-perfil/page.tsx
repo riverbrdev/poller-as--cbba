@@ -12,8 +12,10 @@ import { ACCOUNT_TEXT } from "@/components/account/messages";
 import { ProfileCard } from "@/components/account/profile-card";
 import { PROFILE_HREF } from "@/components/account/routes";
 import { FavoritesSection } from "@/components/favorites/favorites-section";
+import { MyRoomsSection } from "@/components/room/my-rooms-section";
 import { SeasonalSiteHeader } from "@/app/_components/seasonal-site-header";
 import { ParticipateLink } from "@/components/home/site-header";
+import { getMyRooms } from "@/app/_data/rooms";
 import { auth } from "@/composition/auth";
 import { useCases } from "@/composition/container";
 
@@ -69,7 +71,11 @@ async function MyProfile() {
     redirect(`/login?callbackUrl=${callbackUrl}`);
   }
   // La insignia honorífica comparte la misma comprobación de admin que el panel.
-  const [account, favorites] = await Promise.all([getViewerAccount(), useCases.listMyFavorites(session.user.id)]);
+  const [account, favorites, rooms] = await Promise.all([
+    getViewerAccount(),
+    useCases.listMyFavorites(session.user.id),
+    getMyRooms(),
+  ]);
   return (
     <ProfileCard profile={profile} isAdmin={account?.isAdmin === true} signOut={signOutAction}>
       <FavoritesSection
@@ -79,6 +85,7 @@ async function MyProfile() {
         setFavorite={setFavoriteAction}
         setVisibility={setFavoritesVisibilityAction}
       />
+      <MyRoomsSection rooms={rooms} />
     </ProfileCard>
   );
 }
