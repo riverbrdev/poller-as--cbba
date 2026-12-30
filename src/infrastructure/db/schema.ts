@@ -4,10 +4,16 @@ import { PANETTONE_SLUGS } from "../../domain/panettone/choices.ts";
 import { FOOD_CATEGORIES } from "../../domain/restaurant/category.ts";
 import { COCHABAMBA_AREA } from "../../domain/restaurant/location.ts";
 import {
+  NICKNAME_COLUMN_LENGTH,
+  ROOM_MAX_OPTIONS,
+  ROOM_MAX_PARTICIPANTS,
+} from "../../domain/room/room.ts";
+import {
   type AnyPgColumn,
   boolean,
   check,
   doublePrecision,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -320,5 +326,84 @@ export const raffleWinners = pgTable(
       "raffle_winners_claimed_after_created_check",
       sql`${table.claimedAt} is null or ${table.claimedAt} >= ${table.createdAt}`,
     ),
+  ],
+);
+
+/** Salas "¿Dónde comemos hoy?" (spec 007). Abierta = closed_at null y expires_at en el futuro. */
+export const rooms = pgTable(
+  "rooms",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Parte secreta del link. Se guarda en claro porque "Mi perfil" tiene que volver a mostrarlo.
+    token: text("token").notNull().unique(),
+    creatorId: uuid("creator_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt,
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (table) => [index("rooms_creator_idx").on(table.creatorId)],
+);
+
+export const roomOptions = pgTable(
+  "room_options",
+  {
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    restaurantId: uuid("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id, { onDelete: "cascade" }),
+    position: smallint("position").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.roomId, table.restaurantId] }),
+    unique("room_options_position_unique").on(table.roomId, table.position),
+    check("room_options_position_check", sql`${table.position} between 1 and ${sql.raw(String(ROOM_MAX_OPTIONS))}`),
+  ],
+);
+
+export const roomParticipants = pgTable(
+  "room_participants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    // El tope de personas lo garantizan el rango de slot y su unicidad por sala.
+    slot: smallint("slot").notNull(),
+    nickname: varchar("nickname", { length: NICKNAME_COLUMN_LENGTH }).notNull(),
+    keyHash: text("key_hash").notNull(),
+  },
+  (table) => [
+    unique("room_participants_slot_unique").on(table.roomId, table.slot),
+    unique("room_participants_key_unique").on(table.roomId, table.keyHash),
+    unique("room_participants_room_id_unique").on(table.roomId, table.id),
+    uniqueIndex("room_participants_nickname_unique").on(table.roomId, sql`lower(${table.nickname})`),
+    check("room_participants_slot_check", sql`${table.slot} between 1 and ${sql.raw(String(ROOM_MAX_PARTICIPANTS))}`),
+  ],
+);
+
+/** Una marca por persona y local; las FK compuestas impiden mezclar salas. */
+export const roomChoices = pgTable(
+  "room_choices",
+  {
+    participantId: uuid("participant_id").notNull(),
+    restaurantId: uuid("restaurant_id").notNull(),
+    roomId: uuid("room_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.participantId, table.restaurantId] }),
+    foreignKey({
+      name: "room_choices_participant_fk",
+      columns: [table.roomId, table.participantId],
+      foreignColumns: [roomParticipants.roomId, roomParticipants.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "room_choices_option_fk",
+      columns: [table.roomId, table.restaurantId],
+      foreignColumns: [roomOptions.roomId, roomOptions.restaurantId],
+    }).onDelete("cascade"),
   ],
 );

@@ -17,6 +17,10 @@ export const RATE_LIMIT_RULES = {
   raffle: { name: "raffle", limit: 5, window: "1 h" },
   // Especial Navidad: 5 intentos de voto por usuario por hora (clave user:<id>).
   panettoneVote: { name: "panettone-vote", limit: 5, window: "1 h" },
+  // Salas: 5 creaciones por usuario por hora (clave user:<id>).
+  roomCreate: { name: "room-create", limit: 5, window: "1 h" },
+  // Salas: 60 votos cada 10 minutos por IP.
+  roomVote: { name: "room-vote", limit: 60, window: "10 m" },
 } as const satisfies Record<string, RateLimitRule>;
 
 /** Límite por IP con ventana deslizante. Lee UPSTASH_REDIS_REST_URL y _TOKEN del entorno. */

@@ -19,6 +19,13 @@ describe("redirectFor", () => {
     );
   });
 
+  it("pide ingresar para crear una sala, pero no para abrir su link", () => {
+    expect(redirectFor({ pathname: "/sala/nueva", hasSession: false, hasUsername: false })).toBe(
+      "/login?callbackUrl=%2Fsala%2Fnueva",
+    );
+    expect(redirectFor({ pathname: "/sala/AbC_-0123456789abcdefg", hasSession: false, hasUsername: false })).toBeNull();
+  });
+
   it("deja pasar a quien ya tiene sesión y username", () => {
     expect(redirectFor({ pathname: "/mi-perfil", hasSession: true, hasUsername: true })).toBeNull();
   });

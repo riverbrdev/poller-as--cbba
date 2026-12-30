@@ -6,7 +6,7 @@ const TAB_BAR = { name: "Secciones de ComiDeli" };
 test.describe("barra de pestañas en celular", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("muestra Inicio, Ranking, Mapa, Navidad e Ingresar, y marca la página actual", async ({ page }) => {
+  test("muestra Inicio, Ranking, Salas, Mapa e Ingresar, y marca la página actual", async ({ page }) => {
     await page.goto("/ranking");
     const bar = page.getByRole("navigation", TAB_BAR);
 
@@ -15,18 +15,20 @@ test.describe("barra de pestañas en celular", () => {
     await expect(bar.getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current", "page");
     await expect(bar.getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/");
     await expect(bar.getByRole("link", { name: "Mapa" })).toHaveAttribute("href", "/mapa");
-    await expect(bar.getByRole("link", { name: "Navidad" })).toHaveAttribute("href", "/especial-navidad");
+    await expect(bar.getByRole("link", { name: "Salas" })).toHaveAttribute("href", "/sala");
     await expect(bar.getByRole("link", { name: "Ingresar" })).toHaveAttribute("href", "/login");
   });
 
   test("cada pestaña mide al menos 44px", async ({ page }) => {
     await page.goto("/");
-    const heights = await page
-      .getByRole("navigation", TAB_BAR)
+    const bar = page.getByRole("navigation", TAB_BAR);
+    // Navidad solo aparece en temporada: se cuenta si está, para no depender de la fecha.
+    const seasonalTabs = await bar.getByRole("link", { name: "Navidad" }).count();
+    const heights = await bar
       .locator("a, button")
       .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
 
-    expect(heights.length).toBe(5);
+    expect(heights.length).toBe(5 + seasonalTabs);
     for (const height of heights) {
       expect(height).toBeGreaterThanOrEqual(44);
     }
