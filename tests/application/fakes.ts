@@ -10,6 +10,11 @@ import type {
   RestaurantLocation,
   RestaurantLocationRepository,
 } from "@/application/ports/restaurant-location-repository";
+import type {
+  FavoriteRepository,
+  FavoriteRow,
+  FavoritesVisibilityRepository,
+} from "@/application/ports/favorite-repository";
 import type { HelpfulVoteRepository } from "@/application/ports/helpful-vote-repository";
 import type { ReviewFilter, ReviewRepository, ReviewRow } from "@/application/ports/review-repository";
 import type {
@@ -254,5 +259,50 @@ export function createFakeHelpfulVoteRepository(): HelpfulVoteRepository & { siz
     },
     count: async (ratingId) => [...marks].filter((mark) => mark.startsWith(`${ratingId}:`)).length,
     markedBy: async (userId, ratingIds) => ratingIds.filter((ratingId) => marks.has(key(ratingId, userId))),
+  };
+}
+
+/**
+ * Favoritos en memoria. `restaurants` son los locales que existen (`active: false` = oculto);
+ * `users` son las cuentas y su visibilidad. El orden de guardado hace de created_at.
+ */
+export function createFakeFavoriteRepository(
+  restaurants: Array<FavoriteRow & { active?: boolean }> = [],
+  users: Record<string, boolean> = {},
+): FavoriteRepository & FavoritesVisibilityRepository {
+  const saved: { userId: string; restaurantId: string }[] = [];
+  const visibility = new Map(Object.entries(users));
+  const indexOf = (userId: string, restaurantId: string) =>
+    saved.findIndex((item) => item.userId === userId && item.restaurantId === restaurantId);
+  const findActive = (restaurantId: string): FavoriteRow | null => {
+    const found = restaurants.find((item) => item.restaurantId === restaurantId && item.active !== false);
+    if (!found) return null;
+    const { slug, name, zone, category, photoUrl, scores } = found;
+    return { restaurantId, slug, name, zone, category, photoUrl, scores };
+  };
+
+  return {
+    async addIfRestaurantActive(userId, restaurantId) {
+      if (!findActive(restaurantId)) return false;
+      if (indexOf(userId, restaurantId) === -1) saved.push({ userId, restaurantId });
+      return true;
+    },
+    async remove(userId, restaurantId) {
+      const index = indexOf(userId, restaurantId);
+      if (index !== -1) saved.splice(index, 1);
+    },
+    has: async (userId, restaurantId) => indexOf(userId, restaurantId) !== -1,
+    async listActive(userId) {
+      return saved
+        .filter((item) => item.userId === userId)
+        .reverse()
+        .flatMap((item) => findActive(item.restaurantId) ?? []);
+    },
+    isPublic: async (userId) => visibility.get(userId) ?? null,
+    async setPublic(userId, isPublic) {
+      if (!visibility.has(userId)) return false;
+      visibility.set(userId, isPublic);
+      return true;
+    },
   };
 }

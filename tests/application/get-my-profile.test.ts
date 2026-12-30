@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { UserRecord } from "@/application/ports/user-repository";
 import { createGetMyProfile } from "@/application/user/get-my-profile";
-import { createFakeUserRepository } from "./fakes";
+import { createFakeFavoriteRepository, createFakeUserRepository } from "./fakes";
 
 const googleUser: UserRecord = {
   id: "u-google",
@@ -27,7 +27,8 @@ const passwordUser: UserRecord = {
 
 describe("getMyProfile", () => {
   const users = createFakeUserRepository([googleUser, passwordUser]);
-  const getMyProfile = createGetMyProfile({ users, reviews: { listByAuthor: async () => [] } });
+  const visibility = createFakeFavoriteRepository([], { "u-google": true, "u-password": false });
+  const getMyProfile = createGetMyProfile({ users, visibility, reviews: { listByAuthor: async () => [] } });
 
   it("devuelve los datos visibles de una cuenta de Google", async () => {
     expect(await getMyProfile("u-google")).toEqual({
@@ -39,6 +40,7 @@ describe("getMyProfile", () => {
       validRatingCount: 0,
       rank: { id: "beginner", nextRankId: "explorer", remaining: 5, progressPercent: 0 },
       reviews: [],
+      favoritesPublic: true,
     });
   });
 
@@ -61,7 +63,7 @@ describe("getMyProfile", () => {
       { ...common, id: "r1", restaurantName: "Pollería A", comment: "Muy crocante" },
       { ...common, id: "r2", restaurantName: "Pollería B", comment: null },
     ]);
-    const getProfileWithReviews = createGetMyProfile({ users, reviews: { listByAuthor } });
+    const getProfileWithReviews = createGetMyProfile({ users, visibility, reviews: { listByAuthor } });
 
     expect((await getProfileWithReviews(googleUser.id))?.reviews).toEqual([
       { id: "r1", restaurantName: "Pollería A", restaurantSlug: "polleria", restaurantPhotoUrl: null, restaurantCategory: "chicken", restaurantStatus: "active", ratingStatus: "visible", overall: 8.3, comment: "Muy crocante", createdAt: createdAt.toISOString() },
@@ -84,7 +86,7 @@ describe("getMyProfile", () => {
       { ...base, id: "hidden-rating", ratingStatus: "hidden" },
       { ...base, id: "hidden-restaurant", restaurantStatus: "hidden" },
     ]);
-    const profile = await createGetMyProfile({ users, reviews: { listByAuthor } })(googleUser.id);
+    const profile = await createGetMyProfile({ users, visibility, reviews: { listByAuthor } })(googleUser.id);
     expect(listByAuthor).toHaveBeenCalledExactlyOnceWith(googleUser.id);
     expect(profile?.validRatingCount).toBe(3);
     expect(profile?.rank).toEqual({ id: "beginner", nextRankId: "explorer", remaining: 2, progressPercent: 60 });
@@ -94,9 +96,13 @@ describe("getMyProfile", () => {
     expect(profile?.reviews[2]?.comment).toBeNull();
   });
 
+  it("expone si los favoritos son privados", async () => {
+    expect((await getMyProfile("u-password"))?.favoritesPublic).toBe(false);
+  });
+
   it("devuelve null y no consulta reseñas si la cuenta no existe", async () => {
     const listByAuthor = vi.fn();
-    const getProfileWithReviews = createGetMyProfile({ users, reviews: { listByAuthor } });
+    const getProfileWithReviews = createGetMyProfile({ users, visibility, reviews: { listByAuthor } });
 
     expect(await getProfileWithReviews("no-existe")).toBeNull();
     expect(listByAuthor).not.toHaveBeenCalled();

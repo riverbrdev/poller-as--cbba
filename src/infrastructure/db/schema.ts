@@ -5,6 +5,7 @@ import { FOOD_CATEGORIES } from "../../domain/restaurant/category.ts";
 import { COCHABAMBA_AREA } from "../../domain/restaurant/location.ts";
 import {
   type AnyPgColumn,
+  boolean,
   check,
   doublePrecision,
   index,
@@ -46,6 +47,8 @@ export const users = pgTable(
     email: text("email").notNull().unique(),
     avatarUrl: text("avatar_url"),
     role: userRole("role").notNull().default("user"),
+    // Si los favoritos se ven en el perfil público.
+    favoritesPublic: boolean("favorites_public").notNull().default(true),
     createdAt,
   },
   (table) => [
@@ -183,6 +186,21 @@ export const ratingHelpfulVotes = pgTable(
   },
   // Una marca "Útil" por persona y reseña, garantizado por la base (SPEC regla 9).
   (table) => [primaryKey({ columns: [table.ratingId, table.userId] })],
+);
+
+/** Locales guardados por cada usuario. */
+export const favorites = pgTable(
+  "favorites",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    restaurantId: uuid("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id, { onDelete: "cascade" }),
+    createdAt,
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.restaurantId] })],
 );
 
 /** Votos del duelo, independientes de las calificaciones. */

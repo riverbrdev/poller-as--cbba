@@ -16,9 +16,11 @@ type ProfileCardProps = {
   isAdmin: boolean;
   /** Server action que cierra la sesión. */
   signOut: () => Promise<void>;
+  /** Sección de favoritos, entre el rango y las reseñas. */
+  children?: ReactNode;
 };
 
-export function ProfileCard({ profile, isAdmin, signOut }: ProfileCardProps) {
+export function ProfileCard({ profile, isAdmin, signOut, children }: ProfileCardProps) {
   return (
     <div>
       <section aria-label="Datos del perfil" className="rounded-2xl border border-brand/20 bg-linear-to-br from-brand-soft via-white to-white p-5 shadow-card sm:p-6 md:p-8">
@@ -59,6 +61,8 @@ export function ProfileCard({ profile, isAdmin, signOut }: ProfileCardProps) {
         </div>
         {isAdmin ? <div className="mt-5 flex items-center gap-4 border-t border-line pt-5"><RankBadge rank="admin" /><div><p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Insignia honorífica</p><p className="mt-1 font-extrabold text-brand-ink">Administrador</p></div></div> : null}
       </section>
+
+      {children}
 
       <section aria-labelledby="my-reviews-title" className="mt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">

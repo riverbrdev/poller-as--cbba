@@ -82,7 +82,7 @@ describe("listRestaurantReviews", () => {
   it("del autor solo expone username y avatar, nunca nombre, correo ni id", async () => {
     const result = await list([review(1)])({ restaurantId: "r1", filter: "all", limit: 10 });
     const [first] = result.reviews;
-    expect(Object.keys(first!.author).sort()).toEqual(["avatarUrl", "badges", "username"]);
+    expect(Object.keys(first!.author).sort()).toEqual(["avatarUrl", "badges", "hasUsername", "username"]);
     expect(first!.author.badges).toEqual(["beginner"]);
     expect(first!.author).not.toHaveProperty("validRatingCount");
     expect(first!.author).not.toHaveProperty("email");
@@ -122,9 +122,14 @@ describe("listRestaurantReviews", () => {
     expect(result.reviews[0]?.author.badges).toEqual(["legend"]);
   });
 
-  it("sin username muestra el genérico", async () => {
+  it("sin username muestra el genérico y avisa que no hay perfil que enlazar", async () => {
     const result = await list([review(1, { authorUsername: null })])({ restaurantId: "r1", filter: "all", limit: 10 });
-    expect(result.reviews[0]?.author.username).toBe(FALLBACK_USERNAME);
+    expect(result.reviews[0]?.author).toMatchObject({ username: FALLBACK_USERNAME, hasUsername: false });
+  });
+
+  it("con username real permite enlazar, aunque sea igual al genérico", async () => {
+    const result = await list([review(1, { authorUsername: FALLBACK_USERNAME })])({ restaurantId: "r1", filter: "all", limit: 10 });
+    expect(result.reviews[0]?.author.hasUsername).toBe(true);
   });
 
   it("calcula la nota del voto con 1 decimal", async () => {

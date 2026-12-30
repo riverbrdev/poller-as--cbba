@@ -29,6 +29,11 @@ import { createListAvailableCategories } from "@/application/restaurant/list-ava
 import { createListRouletteRestaurants } from "@/application/restaurant/list-roulette-restaurants";
 import { createListMapRestaurants } from "@/application/restaurant/list-map-restaurants";
 import { createGetMyProfile } from "@/application/user/get-my-profile";
+import { createGetPublicProfile } from "@/application/user/get-public-profile";
+import { createSetFavorite } from "@/application/favorite/set-favorite";
+import { createListMyFavorites } from "@/application/favorite/list-my-favorites";
+import { createSetFavoritesVisibility } from "@/application/favorite/set-favorites-visibility";
+import { createDrizzleFavoriteRepository } from "@/infrastructure/db/favorite-repository";
 import { createGetUserById } from "@/application/user/get-user-by-id";
 import { createRegisterWithPassword } from "@/application/user/register-with-password";
 import { createSignInWithGoogle } from "@/application/user/sign-in-with-google";
@@ -58,6 +63,7 @@ const restaurantLocations = createDrizzleRestaurantLocationRepository(db);
 const reviews = createDrizzleReviewRepository(db);
 const mapsLinks = createGoogleShortLinkResolver();
 const helpfulVotes = createDrizzleHelpfulVoteRepository(db);
+const favorites = createDrizzleFavoriteRepository(db);
 const hasher = bcryptPasswordHasher;
 const versusVotes = createDrizzleVersusRepository(db);
 const panettoneVotes = createDrizzlePanettoneVoteRepository(db);
@@ -80,7 +86,11 @@ export const useCases = {
   chooseUsername: createChooseUsername({ users }),
   checkUsernameAvailability: createCheckUsernameAvailability({ users }),
   getUserById: createGetUserById({ users }),
-  getMyProfile: createGetMyProfile({ users, reviews }),
+  getMyProfile: createGetMyProfile({ users, reviews, visibility: favorites }),
+  getPublicProfile: createGetPublicProfile({ users, reviews, favorites, visibility: favorites, adminEmails }),
+  setFavorite: createSetFavorite({ users, favorites }),
+  listMyFavorites: createListMyFavorites({ favorites }),
+  setFavoritesVisibility: createSetFavoritesVisibility({ visibility: favorites }),
   listActiveRestaurants: createListActiveRestaurants({ restaurants }),
   listCatalogRestaurants: createListCatalogRestaurants({ restaurants, ratings }),
   listAvailableCategories: createListAvailableCategories({ restaurants }),
@@ -91,7 +101,7 @@ export const useCases = {
   rateRestaurant: createRateRestaurant({ users, restaurants, ratings }),
   getMyRating: createGetMyRating({ ratings }),
   listRestaurantReviews: createListRestaurantReviews({ reviews, adminEmails }),
-  getViewerReviewState: createGetViewerReviewState({ users, ratings, helpfulVotes }),
+  getViewerReviewState: createGetViewerReviewState({ users, ratings, helpfulVotes, favorites }),
   setReviewHelpful: createSetReviewHelpful({ users, reviews, helpfulVotes }),
   joinRaffle: createJoinRaffle({ users, raffle, now }),
   getMyRaffleStatus: createGetMyRaffleStatus({ raffle, now }),
@@ -116,6 +126,8 @@ export const rateLimiters = {
   rating: createIpRateLimiter(RATE_LIMIT_RULES.rating),
   // Se usa con la clave `user:<id>`.
   helpful: createIpRateLimiter(RATE_LIMIT_RULES.helpful),
+  // Se usa con la clave `user:<id>`.
+  favorite: createIpRateLimiter(RATE_LIMIT_RULES.favorite),
   // Se usa con la clave `user:<id>`.
   raffle: createIpRateLimiter(RATE_LIMIT_RULES.raffle),
   // Se usa con la clave `user:<id>`.
