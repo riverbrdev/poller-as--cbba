@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { cache } from "react";
 import { signOutAction } from "@/app/_actions/auth";
+import { friendshipsEnabled } from "@/app/_lib/friendships-enabled";
 import { UserMenu, type MenuUser } from "@/components/account/user-menu";
 import { ParticipateLink } from "@/components/home/site-header";
 import { LoginTab } from "@/components/navigation/login-tab";
@@ -38,7 +39,7 @@ export async function HeaderAccount() {
   if (!account) {
     return <ParticipateLink />;
   }
-  return <UserMenu user={account.user} isAdmin={account.isAdmin} signOut={signOutAction} />;
+  return <UserMenu user={account.user} isAdmin={account.isAdmin} signOut={signOutAction} showFriends={friendshipsEnabled()} />;
 }
 
 /** Pestaña de la cuenta en la barra de abajo (celular). También va dentro de un Suspense. */
@@ -47,5 +48,5 @@ export async function TabAccount() {
   if (!account) {
     return <LoginTab />;
   }
-  return <UserMenu user={account.user} isAdmin={account.isAdmin} signOut={signOutAction} placement="tab" />;
+  return <UserMenu user={account.user} isAdmin={account.isAdmin} signOut={signOutAction} placement="tab" showFriends={friendshipsEnabled()} />;
 }

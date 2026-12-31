@@ -9,6 +9,8 @@ export const LOGIN_HREF = "/login";
 export const CHRISTMAS_HREF = "/especial-navidad";
 export const ROULETTE_HREF = "/ruleta";
 export const ROOMS_HREF = "/sala";
+export const FRIENDS_HREF = "/amigos";
+export const FRIEND_SEARCH_HREF = `${FRIENDS_HREF}?tab=search`;
 export const NEW_ROOM_HREF = `${ROOMS_HREF}/nueva`;
 
 export function roomHref(token: string): string {

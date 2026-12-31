@@ -4,12 +4,12 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, Map as MapIcon, Trophy, UsersRound } from "lucide-react";
+import { House, Map as MapIcon, Trophy, UserRoundSearch, UsersRound } from "lucide-react";
 import { cn } from "@/components/lib/utils";
 import { PROFILE_HREF } from "@/components/account/routes";
 import { StockingIcon } from "@/components/christmas/stocking-icon";
 import { TAB_BAR_TEXT } from "./messages";
-import { CHRISTMAS_HREF, HOME_HREF, LOGIN_HREF, MAP_HREF, RANKING_HREF, ROOMS_HREF } from "./routes";
+import { CHRISTMAS_HREF, FRIENDS_HREF, FRIEND_SEARCH_HREF, HOME_HREF, LOGIN_HREF, MAP_HREF, RANKING_HREF, ROOMS_HREF } from "./routes";
 import { TAB_ICON_CLASS, TAB_ITEM_CLASS } from "./tab-style";
 import { filterSeasonalTabs } from "./tabs";
 
@@ -17,6 +17,7 @@ type Tab = {
   href: string;
   label: string;
   ariaLabel?: string;
+  activeHref?: string;
   /** Un ícono de lucide o uno propio con las mismas props de SVG (la bota navideña). */
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   /** Muestra el puntito "en vivo" (el duelo). */
@@ -28,6 +29,7 @@ const TABS: Tab[] = [
   { href: RANKING_HREF, label: TAB_BAR_TEXT.ranking, icon: Trophy },
   { href: ROOMS_HREF, label: TAB_BAR_TEXT.rooms, icon: UsersRound },
   { href: MAP_HREF, label: TAB_BAR_TEXT.map, icon: MapIcon },
+  { href: FRIEND_SEARCH_HREF, activeHref: FRIENDS_HREF, label: TAB_BAR_TEXT.friends, ariaLabel: TAB_BAR_TEXT.friendsLabel, icon: UserRoundSearch },
   { href: CHRISTMAS_HREF, label: TAB_BAR_TEXT.christmas, icon: StockingIcon },
 ];
 
@@ -43,6 +45,7 @@ type BottomTabBarProps = {
   account: ReactNode;
   /** Si la pestaña Navidad aparece. Lo decide el servidor según la temporada; no se calcula en el cliente. */
   showChristmas?: boolean;
+  showFriends?: boolean;
 };
 
 /**
@@ -50,7 +53,7 @@ type BottomTabBarProps = {
  * Queda al alcance del pulgar y siempre visible, salvo cuando el teclado está abierto.
  * No se monta en calificar, login, registro ni onboarding: ahí el botón de enviar es lo único abajo.
  */
-export function BottomTabBar({ account, showChristmas = true }: BottomTabBarProps) {
+export function BottomTabBar({ account, showChristmas = true, showFriends = false }: BottomTabBarProps) {
   const pathname = usePathname();
   const isTyping = useIsTyping();
 
@@ -66,13 +69,14 @@ export function BottomTabBar({ account, showChristmas = true }: BottomTabBarProp
         )}
       >
         <ul className="mx-auto flex max-w-md items-stretch gap-1 px-2 py-1">
-          {filterSeasonalTabs(TABS, showChristmas).map((tab) => {
-            const active = isWithin(pathname, tab.href);
+          {filterSeasonalTabs(TABS, showChristmas).filter((tab) => showFriends || tab.href !== FRIEND_SEARCH_HREF).map((tab) => {
+            const active = isWithin(pathname, tab.activeHref ?? tab.href);
             const Icon = tab.icon;
             return (
               <li key={tab.href} data-active={active} className="flex flex-1">
                 <Link
                   href={tab.href}
+                  prefetch={tab.href === FRIEND_SEARCH_HREF ? false : undefined}
                   aria-label={tab.ariaLabel}
                   aria-current={active ? "page" : undefined}
                   className={TAB_ITEM_CLASS}

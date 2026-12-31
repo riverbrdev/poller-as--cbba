@@ -85,6 +85,13 @@
       "when": 1798668417015,
       "tag": "0011_group_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798679402853,
+      "tag": "0012_short_the_renegades",
+      "breakpoints": true
     }
   ]
 }

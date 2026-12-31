@@ -69,6 +69,7 @@ export const FOOD_HOME_TEXT = {
 } as const;
 
 export const HEADER_TEXT = {
+  friends: "Buscar amigos",
   restaurants: "Ranking",
   rooms: "Salas",
   map: "Mapa",

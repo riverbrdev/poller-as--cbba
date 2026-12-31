@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
 import type { PublicProfile } from "@/application/user/get-public-profile";
 import { REVIEW_BADGE_NAMES } from "@/components/account/messages";
@@ -9,7 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { FavoriteSummary } from "./favorite-summary";
 import { PUBLIC_PROFILE_TEXT as TEXT } from "./messages";
 
-export function PublicProfileView({ profile }: { profile: PublicProfile }) {
+export function PublicProfileView({ profile, friendshipControl }: { profile: PublicProfile; friendshipControl?: ReactNode }) {
   return (
     <>
       <section className="rounded-2xl border border-brand/20 bg-linear-to-br from-brand-soft via-white to-white p-5 shadow-card sm:p-6">
@@ -28,6 +29,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             </li>
           ))}
         </ul>
+        {friendshipControl && <div className="mt-4 border-t border-brand/10 pt-4">{friendshipControl}</div>}
       </section>
 
       {!profile.favoritesPublic ? (

@@ -1,4 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { mutateFriendshipAction } from "@/app/_actions/friendships";
+import { friendshipsEnabled } from "@/app/_lib/friendships-enabled";
+import { FriendshipControls } from "@/components/friends/friendship-controls";
+import { auth } from "@/composition/auth";
+import { useCases } from "@/composition/container";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppTabBar } from "@/app/_components/app-tab-bar";
@@ -56,5 +62,14 @@ async function PublicProfile({ params }: PublicProfilePageProps) {
   if (!profile) {
     notFound();
   }
-  return <PublicProfileView profile={profile} />;
+  return <PublicProfileView profile={profile} friendshipControl={friendshipsEnabled() ? await getFriendshipControl(profile.username) : undefined} />;
+}
+
+async function getFriendshipControl(username: string) {
+  const session = await auth();
+  const callback = encodeURIComponent(publicProfileHref(username));
+  if (!session?.user.id) return <Link href={`/login?callbackUrl=${callback}`} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-brand-ink">Inicia sesión para añadir amigos</Link>;
+  if (!session.user.username) return <Link href={`/onboarding/username?callbackUrl=${callback}`} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-brand-ink">Elige tu usuario para añadir amigos</Link>;
+  const state = await useCases.getFriendshipState(session.user.id, username);
+  return state === null ? undefined : <FriendshipControls username={username} state={state} action={mutateFriendshipAction} />;
 }

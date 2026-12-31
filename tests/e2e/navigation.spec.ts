@@ -22,15 +22,25 @@ test.describe("barra de pestañas en celular", () => {
   test("cada pestaña mide al menos 44px", async ({ page }) => {
     await page.goto("/");
     const bar = page.getByRole("navigation", TAB_BAR);
-    // Navidad solo aparece en temporada: se cuenta si está, para no depender de la fecha.
-    const seasonalTabs = await bar.getByRole("link", { name: "Navidad" }).count();
-    const heights = await bar
+    await expect(bar.getByRole("link", { name: "Ingresar" })).toBeVisible();
+    // El fallback de Suspense puede quitar Navidad durante la carga: capturar rutas y tamaños juntos.
+    const tabs = await bar
       .locator("a, button")
-      .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
+      .evaluateAll((elements) => elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { href: element.getAttribute("href"), height: rect.height, width: rect.width };
+      }));
 
-    expect(heights.length).toBe(5 + seasonalTabs);
-    for (const height of heights) {
-      expect(height).toBeGreaterThanOrEqual(44);
+    const routes = tabs.map(tab => tab.href);
+    expect(routes).toEqual([
+      "/", "/ranking", "/sala", "/mapa",
+      ...(process.env.FRIENDSHIPS_ENABLED === "true" ? ["/amigos?tab=search"] : []),
+      ...(routes.includes("/especial-navidad") ? ["/especial-navidad"] : []),
+      "/login",
+    ]);
+    for (const tab of tabs) {
+      expect(tab.height).toBeGreaterThanOrEqual(44);
+      expect(tab.width).toBeGreaterThanOrEqual(44);
     }
   });
 
@@ -66,5 +76,15 @@ test.describe("navegación en computadora", () => {
     await expect(header.getByRole("link", { name: "Mapa" })).toHaveAttribute("href", "/mapa");
     await header.getByRole("link", { name: "Ranking" }).click();
     await expect(page).toHaveURL("/ranking");
+  });
+
+  test("Buscar amigos está junto a los accesos principales", async ({ page }) => {
+    test.skip(process.env.FRIENDSHIPS_ENABLED !== "true", "Amigos no está habilitado");
+    await page.goto("/");
+    const link = page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Buscar amigos" });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "/amigos?tab=search");
+    await link.click();
+    await expect(page).toHaveURL(/\/login\?callbackUrl=%2Famigos%3Ftab%3Dsearch/i);
   });
 });

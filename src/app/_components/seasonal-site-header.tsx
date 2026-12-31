@@ -2,9 +2,10 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { isChristmasSeasonNow } from "@/app/_data/christmas-season";
 import { SiteHeader } from "@/components/home/site-header";
+import { friendshipsEnabled } from "@/app/_lib/friendships-enabled";
 
 async function SeasonalHeader({ account }: { account: ReactNode }) {
-  return <SiteHeader account={account} showChristmas={await isChristmasSeasonNow()} />;
+  return <SiteHeader account={account} showChristmas={await isChristmasSeasonNow()} showFriends={friendshipsEnabled()} />;
 }
 
 /**
@@ -13,7 +14,7 @@ async function SeasonalHeader({ account }: { account: ReactNode }) {
  */
 export function SeasonalSiteHeader({ account }: { account: ReactNode }) {
   return (
-    <Suspense fallback={<SiteHeader account={account} />}>
+    <Suspense fallback={<SiteHeader account={account} showFriends={friendshipsEnabled()} />}>
       <SeasonalHeader account={account} />
     </Suspense>
   );

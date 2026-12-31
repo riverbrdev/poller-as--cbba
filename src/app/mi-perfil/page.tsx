@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ChevronLeft } from "lucide-react";
+import { friendshipsEnabled } from "@/app/_lib/friendships-enabled";
 import { signOutAction } from "@/app/_actions/auth";
 import { setFavoriteAction, setFavoritesVisibilityAction } from "@/app/_actions/favorites";
 import { AppTabBar } from "@/app/_components/app-tab-bar";
@@ -76,8 +77,10 @@ async function MyProfile() {
     useCases.listMyFavorites(session.user.id),
     getMyRooms(),
   ]);
+  const incoming = friendshipsEnabled() ? await useCases.countIncomingFriendships(session.user.id) : null;
   return (
     <ProfileCard profile={profile} isAdmin={account?.isAdmin === true} signOut={signOutAction}>
+      {incoming !== null && <Link prefetch={false} href="/amigos" className="mt-8 flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-brand/20 bg-white p-4 font-bold text-brand-ink shadow-soft"><span>Mis amigos</span>{incoming > 0 && <span className="rounded-full bg-brand-soft px-3 py-1 text-xs">{incoming} {incoming === 1 ? "solicitud" : "solicitudes"}</span>}</Link>}
       <FavoritesSection
         favorites={favorites}
         isPublic={profile.favoritesPublic}

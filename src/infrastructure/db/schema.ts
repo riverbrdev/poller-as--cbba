@@ -73,6 +73,22 @@ export const users = pgTable(
   ],
 );
 
+/** Relación privada entre dos cuentas, con una sola fila por par. */
+export const friendships = pgTable("friendships", {
+  requesterId: uuid("requester_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  recipientId: uuid("recipient_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: text("status").$type<"pending" | "accepted">().notNull().default("pending"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("friendships_pair_unique").on(sql`least(${table.requesterId}, ${table.recipientId})`, sql`greatest(${table.requesterId}, ${table.recipientId})`),
+  index("friendships_requester_idx").on(table.requesterId, table.status),
+  index("friendships_recipient_idx").on(table.recipientId, table.status),
+  check("friendships_no_self_check", sql`${table.requesterId} <> ${table.recipientId}`),
+  check("friendships_status_check", sql`${table.status} in ('pending', 'accepted')`),
+  check("friendships_accepted_at_check", sql`(${table.status} = 'accepted') = (${table.acceptedAt} is not null)`),
+]);
+
 export const restaurants = pgTable(
   "restaurants",
   {

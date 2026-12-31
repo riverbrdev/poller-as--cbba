@@ -5,6 +5,8 @@ export type RateLimitRule = { name: string; limit: number; window: Duration };
 
 // Valores iniciales para el registro y el login por IP (SPEC §4, regla 7: ajustables).
 export const RATE_LIMIT_RULES = {
+  friendshipMutation: { name: "friendship-mutation", limit: 20, window: "1 h" },
+  friendshipSearch: { name: "friendship-search", limit: 60, window: "1 h" },
   login: { name: "login", limit: 10, window: "10 m" },
   register: { name: "register", limit: 5, window: "1 h" },
   // SPEC §4 regla 7: 10 calificaciones por usuario por hora (clave user:<id>).

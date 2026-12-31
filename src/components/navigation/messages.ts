@@ -5,6 +5,8 @@ export const TAB_BAR_TEXT = {
   ranking: "Ranking",
   rooms: "Salas",
   map: "Mapa",
+  friends: "Amigos",
+  friendsLabel: "Buscar amigos",
   christmas: "Navidad",
   versus: "Versus",
   versusLabel: "Versus: duelo en vivo",

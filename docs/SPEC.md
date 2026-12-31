@@ -84,6 +84,16 @@ Web app de entretenimiento donde la gente de Cochabamba califica pollerías y se
 - Influencer es una insignia honorífica reservada a asignación administrativa futura; no se concede automáticamente ni se asigna a ninguna cuenta en esta entrega.
 - En las reseñas públicas, incluso para visitantes sin sesión, se muestra el rango gastronómico actualizado del autor; si es administrador autorizado, se muestra solamente Administrador. Cuando se habilite la asignación de Influencer, se mostrará junto al rango gastronómico, salvo que sea administrador. No se publican correos, nombres reales ni identificadores de cuenta.
 
+### Amigos
+
+- Usuarios con sesión y `username` pueden buscar por el inicio del nombre (3–20 caracteres, sin distinguir mayúsculas, `@` opcional). Resultados de 20 en 20, solo nombres de usuario y estado de la relación con quien busca.
+- Una solicitud pendiente se convierte en amistad bilateral únicamente cuando la acepta su destinatario. El remitente puede cancelarla; el destinatario, rechazarla. Cualquiera de los dos puede eliminar una amistad aceptada. Rechazar, cancelar o eliminar quita la relación.
+- La tabla `friendships` almacena `requester_id`, `recipient_id`, `status`, `created_at` y `accepted_at`. Cada pareja de cuentas solo tiene una fila, sin importar la dirección. No se permite autoamistad; las claves foráneas eliminan relaciones al borrar una cuenta. Las transiciones son atómicas y condicionadas a estado y dirección.
+- `/amigos` es privada y no indexable. Incluye lista, solicitudes recibidas y enviadas, búsqueda e indicador de pendientes. Se accede desde el menú de cuenta y Mi perfil. Los perfiles públicos muestran solamente el estado de amistad de quien los visita (no el de terceros, ni listas públicas de amigos).
+- Acceso directo a la búsqueda en la navegación principal: «Buscar amigos» en computadora y «Amigos» en la barra inferior de celular. Si hace falta ingresar, al terminar se abre la pestaña de búsqueda.
+- No se exponen nombres reales, correos, fotos ni identificadores de cuenta, ni se cambia la privacidad de favoritos o calificaciones. Límite inicial: 20 mutaciones y 60 búsquedas por usuario por hora.
+- Activación por entorno: aplicar primero la migración de amistades; después configurar `FRIENDSHIPS_ENABLED=true`. Mientras esté desactivada, los perfiles existentes no consultan la tabla nueva.
+
 ## 6. Requisitos no funcionales
 
 - **Responsive real**: diseñado primero para 360px de ancho. Sin anchos fijos en px.

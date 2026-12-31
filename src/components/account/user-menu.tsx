@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTransition } from "react";
-import { LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { LogOut, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,13 +30,14 @@ type UserMenuProps = {
   signOut: () => Promise<void>;
   /** "header": el avatar arriba a la derecha (computadora). "tab": la pestaña "Perfil" de la barra de abajo (celular). */
   placement?: "header" | "tab";
+  showFriends?: boolean;
 };
 
 const ITEM_CLASS = "min-h-11 gap-3 rounded-xl px-3 text-sm font-semibold";
 const ICON_BOX_CLASS = "flex size-8 items-center justify-center rounded-lg";
 
 /** Menú de la cuenta: avatar del header o pestaña "Perfil". Abre "Mi perfil" y "Cerrar sesión" (diseño Stitch "Mi perfil - ComiDeli"). */
-export function UserMenu({ user, isAdmin, signOut, placement = "header" }: UserMenuProps) {
+export function UserMenu({ user, isAdmin, signOut, placement = "header", showFriends = false }: UserMenuProps) {
   const [isSigningOut, startSignOut] = useTransition();
   const inTabBar = placement === "tab";
 
@@ -69,6 +70,10 @@ export function UserMenu({ user, isAdmin, signOut, placement = "header" }: UserM
           </span>
           {ACCOUNT_TEXT.myProfile}
         </DropdownMenuItem>
+        {showFriends && user.username && <DropdownMenuItem render={<Link href="/amigos" prefetch={false} />} className={`${ITEM_CLASS} focus:bg-brand-soft`}>
+          <span className={`${ICON_BOX_CLASS} border border-line bg-white text-brand-ink`}><UsersRound aria-hidden="true" /></span>
+          Amigos
+        </DropdownMenuItem>}
         {isAdmin ? (
           <DropdownMenuItem render={<Link href={ADMIN_HREF} />} className={`${ITEM_CLASS} focus:bg-brand-soft`}>
             <span className={`${ICON_BOX_CLASS} border border-line bg-white text-brand-ink`}>

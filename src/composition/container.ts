@@ -61,10 +61,13 @@ import { createDrizzleRestaurantLocationRepository } from "@/infrastructure/db/r
 import { createDrizzleRestaurantRepository } from "@/infrastructure/db/restaurant-repository";
 import { createDrizzleReviewRepository } from "@/infrastructure/db/review-repository";
 import { createDrizzleUserRepository } from "@/infrastructure/db/user-repository";
+import { createDrizzleFriendshipRepository } from "@/infrastructure/db/friendship-repository";
+import { createFriendshipUseCases } from "@/application/friendship/friendships";
 import { RATE_LIMIT_RULES, createIpRateLimiter } from "@/infrastructure/ratelimit/upstash";
 
 const db = createDb();
 const users = createDrizzleUserRepository(db);
+const friendships = createDrizzleFriendshipRepository(db);
 const restaurants = createDrizzleRestaurantRepository(db);
 const ratings = createDrizzleRatingRepository(db);
 const restaurantLocations = createDrizzleRestaurantLocationRepository(db);
@@ -83,6 +86,7 @@ const now = () => new Date();
 const rooms = createDrizzleRoomRepository(db);
 
 export const useCases = {
+  ...createFriendshipUseCases({ users, friendships }),
   createRoom: createCreateRoom({ users, restaurants, rooms, secrets: roomSecrets, now }),
   voteRoom: createVoteRoom({ users, rooms, secrets: roomSecrets, now }),
   closeRoom: createCloseRoom({ rooms, now }),
@@ -134,6 +138,8 @@ export const useCases = {
 export { clientIpFromHeaders } from "@/infrastructure/ratelimit/client-ip";
 
 export const rateLimiters = {
+  friendshipMutation: createIpRateLimiter(RATE_LIMIT_RULES.friendshipMutation),
+  friendshipSearch: createIpRateLimiter(RATE_LIMIT_RULES.friendshipSearch),
   versus: createIpRateLimiter({ name: "versus", limit: 10, window: "1 h" }),
   login: createIpRateLimiter(RATE_LIMIT_RULES.login),
   register: createIpRateLimiter(RATE_LIMIT_RULES.register),
