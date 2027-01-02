@@ -19,10 +19,14 @@ function setup() {
   const friendships: FriendshipRepository = {
     getState: vi.fn(async (a, b) => state(a, b)),
     countIncoming: vi.fn(async (a) => [...pairs.values()].filter((p) => p.recipient === a && !p.accepted).length),
-    list: vi.fn(async ({ viewerId, list, query, offset, limit }) => {
+    loadPage: vi.fn(async ({ viewerId, listing }) => {
+      if (!records.find((u) => u.id === viewerId)?.username) return null;
+      const incoming = [...pairs.values()].filter((p) => p.recipient === viewerId && !p.accepted).length;
+      if (!listing) return { incoming, page: { people: [], hasMore: false } };
+      const { list, query, offset, limit } = listing;
       const people = records.filter((u) => u.id !== viewerId && u.username && (list === "search" ? u.username.toLowerCase().startsWith(query) : list === "friends" ? state(viewerId, u.id) === "friend" : ["incoming", "outgoing"].includes(state(viewerId, u.id))))
         .map((u) => ({ username: u.username!, state: state(viewerId, u.id) }));
-      return { people: people.slice(offset, offset + limit), hasMore: people.length > offset + limit };
+      return { incoming, page: { people: people.slice(offset, offset + limit), hasMore: people.length > offset + limit } };
     }),
     mutate: vi.fn(async (a, b, operation) => {
       const k = key(a, b); const p = pairs.get(k);
@@ -75,22 +79,70 @@ describe("amistades", () => {
     expect(await cases.countIncomingFriendships("b")).toBe(0);
   });
 
-  it("limita listados al actor, normaliza búsqueda literal y valida paginación", async () => {
-    const { cases, friendships } = setup();
+  it("carga el actor y los listados en una sola llamada y limita los resultados al usuario", async () => {
+    const { cases, friendships, users } = setup();
+    const allowSearch = vi.fn(async () => true);
     await cases.mutateFriendship("a", "bob", "send");
-    expect(await cases.listFriendshipPeople("a", "requests", "ignored", 0)).toEqual({ people: [{ username: "bob", state: "outgoing" }], hasMore: false });
-    expect(await cases.listFriendshipPeople("c", "requests", "", 0)).toEqual({ people: [], hasMore: false });
-    await cases.listFriendshipPeople("a", "search", "  @BO_  ", 20);
-    expect(friendships.list).toHaveBeenLastCalledWith({ viewerId: "a", list: "search", query: "bo_", offset: 20, limit: 20 });
-    expect(await cases.listFriendshipPeople("a", "search", "bo%", 0)).toEqual({ people: [], hasMore: false });
-    expect(await cases.listFriendshipPeople("a", "friends", "", -1)).toBeNull();
-    expect(await cases.listFriendshipPeople("a", "friends", "", Number.MAX_SAFE_INTEGER + 1)).toBeNull();
-    expect(await cases.listFriendshipPeople("d", "friends", "", 0)).toBeNull();
+    vi.mocked(users.findById).mockClear();
+
+    expect(await cases.getFriendshipPage("a", "requests", "ignored", 0, allowSearch)).toEqual({
+      incoming: 0,
+      page: { people: [{ username: "bob", state: "outgoing" }], hasMore: false },
+    });
+    expect(users.findById).not.toHaveBeenCalled();
+    expect(allowSearch).not.toHaveBeenCalled();
+    expect(await cases.getFriendshipPage("c", "requests", "", 0, allowSearch)).toEqual({
+      incoming: 0, page: { people: [], hasMore: false },
+    });
+    expect(await cases.getFriendshipPage("a", "friends", "", -1, allowSearch)).toBeNull();
+    expect(await cases.getFriendshipPage("a", "friends", "", Number.MAX_SAFE_INTEGER + 1, allowSearch)).toBeNull();
+    expect(await cases.getFriendshipPage("d", "friends", "", 0, allowSearch)).toBeNull();
+    expect(friendships.loadPage).toHaveBeenCalledTimes(3);
+  });
+
+  it("normaliza la búsqueda y consulta el límite antes de listar", async () => {
+    const { cases, friendships } = setup();
+    const allowSearch = vi.fn(async () => true);
+    await cases.getFriendshipPage("a", "search", "  @BO_  ", 20, allowSearch);
+    expect(allowSearch).toHaveBeenCalledWith("a");
+    expect(friendships.loadPage).toHaveBeenLastCalledWith({ viewerId: "a", listing: { list: "search", query: "bo_", offset: 20, limit: 20 } });
+    expect(allowSearch).toHaveBeenCalledBefore(vi.mocked(friendships.loadPage));
+
+    vi.mocked(friendships.loadPage).mockClear();
+    allowSearch.mockResolvedValueOnce(false);
+    expect(await cases.getFriendshipPage("a", "search", "bob", 0, allowSearch)).toEqual({
+      incoming: 0, page: { people: [], hasMore: false }, notice: "rate_limited",
+    });
+    expect(friendships.loadPage).toHaveBeenLastCalledWith({ viewerId: "a" });
+  });
+
+  it("no consulta ni consume cuota para búsquedas vacías o inválidas", async () => {
+    const { cases, friendships } = setup();
+    const allowSearch = vi.fn(async () => true);
+    expect(await cases.getFriendshipPage("a", "search", "", 0, allowSearch)).toEqual({
+      incoming: 0, page: { people: [], hasMore: false },
+    });
+    for (const query of ["bo%", "  ", "\u212Aim"]) {
+      expect(await cases.getFriendshipPage("a", "search", query, 0, allowSearch)).toEqual({
+        incoming: 0, page: { people: [], hasMore: false }, notice: "invalid_search",
+      });
+    }
+    expect(allowSearch).not.toHaveBeenCalled();
+    expect(friendships.loadPage).toHaveBeenCalledTimes(4);
+    expect(vi.mocked(friendships.loadPage).mock.calls.every(([input]) => input.listing === undefined)).toBe(true);
+  });
+
+  it("rechaza al actor inexistente incluso si el limite de busqueda lo permite", async () => {
+    const { cases, friendships } = setup();
+    const allowSearch = vi.fn(async () => true);
+    expect(await cases.getFriendshipPage("missing", "search", "bob", 0, allowSearch)).toBeNull();
+    expect(allowSearch).toHaveBeenCalledOnce();
+    expect(friendships.loadPage).toHaveBeenCalledOnce();
   });
 
   it("propaga errores del repositorio para que no parezcan resultados vacíos", async () => {
     const { cases, friendships } = setup();
-    vi.mocked(friendships.list).mockRejectedValueOnce(new Error("unavailable"));
-    await expect(cases.listFriendshipPeople("a", "friends", "", 0)).rejects.toThrow("unavailable");
+    vi.mocked(friendships.loadPage).mockRejectedValueOnce(new Error("unavailable"));
+    await expect(cases.getFriendshipPage("a", "friends", "", 0, async () => true)).rejects.toThrow("unavailable");
   });
 });

@@ -14,6 +14,11 @@ import { FRIENDS_HREF, FRIEND_SEARCH_HREF } from "@/components/navigation/routes
 import { auth } from "@/composition/auth";
 import { rateLimiters, useCases } from "@/composition/container";
 
+const searchNotices = {
+  invalid_search: "Usa entre 3 y 20 letras, números o guiones bajos.",
+  rate_limited: "Demasiadas búsquedas. Inténtalo más tarde.",
+};
+
 export const metadata: Metadata = { title: "Amigos · ComiDeli", robots: { index: false, follow: false } };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -29,18 +34,12 @@ async function FriendsContent({ searchParams }: Props) {
   const session = await auth();
   if (!session?.user.id) redirect(`/login?callbackUrl=${callbackUrl}`);
   if (!session.user.username) redirect(`/onboarding/username?callbackUrl=${callbackUrl}`);
-  const userId = session.user.id;
-  const incoming = await useCases.countIncomingFriendships(userId);
-  if (incoming === null) redirect(`/login?callbackUrl=${callbackUrl}`);
-  const prefix = q.trim().replace(/^@/, "");
-  const validSearch = /^[a-zA-Z0-9_]{3,20}$/.test(prefix);
-  let notice: string | undefined;
-  if (tab === "search" && q && !validSearch) notice = "Usa entre 3 y 20 letras, números o guiones bajos.";
-  if (tab === "search" && validSearch) {
-    const limit = await rateLimiters.friendshipSearch.limit(`user:${userId}`);
-    if (!limit.success) notice = "Demasiadas búsquedas. Inténtalo más tarde.";
-  }
-  const page = notice ? { people: [], hasMore: false } : await useCases.listFriendshipPeople(userId, tab, q, offset);
-  if (!page) redirect(`/login?callbackUrl=${callbackUrl}`);
-  return <FriendsView tab={tab} query={q} page={page} offset={offset} incoming={incoming} action={mutateFriendshipAction} notice={notice} />;
+  const result = await useCases.getFriendshipPage(session.user.id, tab, q, offset, async (actorId) => {
+    const limit = await rateLimiters.friendshipSearch.limit(`user:${actorId}`);
+    return limit.success;
+  });
+  if (!result) redirect(`/login?callbackUrl=${callbackUrl}`);
+
+  const { page, incoming, notice } = result;
+  return <FriendsView tab={tab} query={q} page={page} offset={offset} incoming={incoming} action={mutateFriendshipAction} notice={notice && searchNotices[notice]} />;
 }

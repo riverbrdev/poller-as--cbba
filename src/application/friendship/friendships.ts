@@ -1,9 +1,9 @@
-import type { FriendshipList, FriendshipOperation, FriendshipRepository } from "@/application/ports/friendship-repository";
+import type { FriendshipList, FriendshipOperation, FriendshipPage, FriendshipRepository } from "@/application/ports/friendship-repository";
 import type { UserRepository } from "@/application/ports/user-repository";
 import { normalizeUsername, validateUsername } from "@/domain/user/username";
 
 const PAGE_SIZE = 20;
-const prefixPattern = /^[a-z0-9_]{3,20}$/;
+const prefixPattern = /^[a-zA-Z0-9_]{3,20}$/;
 
 export function createFriendshipUseCases({ users, friendships }: { users: UserRepository; friendships: FriendshipRepository }) {
   async function viewer(viewerId: string) {
@@ -24,13 +24,34 @@ export function createFriendshipUseCases({ users, friendships }: { users: UserRe
       if (!other?.username || other.id === actor.id) return null;
       return friendships.getState(actor.id, other.id);
     },
-    async listFriendshipPeople(viewerId: string, list: FriendshipList, query: string, offset: number) {
-      const actor = await viewer(viewerId);
-      if (!actor) return null;
+    async getFriendshipPage(
+      viewerId: string,
+      list: FriendshipList,
+      query: string,
+      offset: number,
+      allowSearch: (actorId: string) => Promise<boolean>,
+    ): Promise<{ incoming: number; page: FriendshipPage; notice?: "invalid_search" | "rate_limited" } | null> {
       if (!Number.isSafeInteger(offset) || offset < 0 || !["friends", "requests", "search"].includes(list)) return null;
-      const prefix = query.trim().replace(/^@/, "").toLowerCase();
-      if (list === "search" && !prefixPattern.test(prefix)) return { people: [], hasMore: false };
-      return friendships.list({ viewerId: actor.id, list, query: list === "search" ? prefix : "", offset, limit: PAGE_SIZE });
+
+      const prefix = query.trim().replace(/^@/, "");
+      let notice: "invalid_search" | "rate_limited" | undefined;
+      let includeListing = true;
+      if (list === "search") {
+        if (!prefixPattern.test(prefix)) {
+          includeListing = false;
+          if (query) notice = "invalid_search";
+        } else if (!await allowSearch(viewerId)) {
+          includeListing = false;
+          notice = "rate_limited";
+        }
+      }
+
+      const result = await friendships.loadPage({
+        viewerId,
+        ...(includeListing ? { listing: { list, query: list === "search" ? prefix.toLowerCase() : "", offset, limit: PAGE_SIZE } } : {}),
+      });
+      if (!result) return null;
+      return notice ? { ...result, notice } : result;
     },
     async countIncomingFriendships(viewerId: string) {
       const actor = await viewer(viewerId);

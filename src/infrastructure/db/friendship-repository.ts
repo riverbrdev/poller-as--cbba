@@ -1,4 +1,5 @@
 import { and, count, eq, isNotNull, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { FriendshipRepository, FriendshipState } from "@/application/ports/friendship-repository";
 import type { Db } from "./client";
 import { friendships, users } from "./schema";
@@ -21,26 +22,53 @@ export function createDrizzleFriendshipRepository(db: Db): FriendshipRepository 
         .from(friendships).where(pair(viewerId, targetId)).limit(1);
       return row ? state(row.status, row.requesterId, viewerId) : "none";
     },
-    async list({ viewerId, list, query, offset, limit }) {
-      const escaped = query.replace(/[\\%_]/g, "\\$&");
-      const rows = await db.select({ username: users.username, status: friendships.status, requesterId: friendships.requesterId })
+    async loadPage({ viewerId, listing }) {
+      const actor = alias(users, "friendship_actor");
+      const escaped = (listing?.query ?? "").replace(/[\\%_]/g, "\\$&");
+      const candidates = db.select({
+        id: users.id,
+        username: users.username,
+        status: friendships.status,
+        requesterId: friendships.requesterId,
+      })
         .from(users)
         .leftJoin(friendships, or(
           and(eq(friendships.requesterId, viewerId), eq(friendships.recipientId, users.id)),
           and(eq(friendships.recipientId, viewerId), eq(friendships.requesterId, users.id)),
         ))
         .where(and(
-          ne(users.id, viewerId), isNotNull(users.username),
-          list === "search" ? sql`lower(${users.username}) like lower(${`${escaped}%`}) escape '\\'`
-            : eq(friendships.status, list === "friends" ? "accepted" : "pending"),
+          ne(users.id, viewerId),
+          isNotNull(users.username),
+          listing?.list === "search"
+            ? sql`lower(${users.username}) like lower(${`${escaped}%`}) escape '\\'`
+            : eq(friendships.status, listing?.list === "friends" ? "accepted" : "pending"),
         ))
         .orderBy(sql`lower(${users.username})`, users.id)
-        .limit(limit + 1).offset(offset);
+        .limit(listing ? listing.limit + 1 : 0)
+        .offset(listing?.offset ?? 0)
+        .as("friendship_candidates");
+      const incoming = db.select({ value: count() }).from(friendships)
+        .where(and(eq(friendships.recipientId, viewerId), eq(friendships.status, "pending")));
+      const rows = await db.select({
+        incoming: sql<number>`(${incoming})`.mapWith(Number),
+        username: candidates.username,
+        status: candidates.status,
+        requesterId: candidates.requesterId,
+      }).from(actor)
+        .leftJoinLateral(candidates, sql`true`)
+        .where(and(eq(actor.id, viewerId), isNotNull(actor.username)))
+        .orderBy(sql`lower(${candidates.username})`, candidates.id);
+      const first = rows[0];
+      if (!first) return null;
+      const limit = listing?.limit ?? 0;
       return {
-        people: rows.slice(0, limit).flatMap((row) => row.username === null ? [] : [{
-          username: row.username, state: state(row.status, row.requesterId, viewerId),
-        }]),
-        hasMore: rows.length > limit,
+        incoming: first.incoming,
+        page: {
+          people: rows.slice(0, limit).flatMap((row) => row.username === null ? [] : [{
+            username: row.username, state: state(row.status, row.requesterId, viewerId),
+          }]),
+          hasMore: rows.length > limit && first.username !== null,
+        },
       };
     },
     async countIncoming(viewerId) {

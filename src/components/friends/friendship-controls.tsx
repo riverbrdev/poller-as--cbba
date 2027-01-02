@@ -33,7 +33,6 @@ export function FriendshipControls({ username, state, action }: { username: stri
           return;
         }
         setConfirmRemove(false);
-        router.refresh();
       } catch {
         setError("No se pudo completar la acción. Inténtalo de nuevo.");
       }

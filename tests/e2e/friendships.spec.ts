@@ -33,16 +33,27 @@ test.describe("amistades", () => {
       await expect(pageA).toHaveURL(/\/amigos\?tab=search/);
       await expect(searchLink).toHaveAttribute("aria-current", "page");
       await pageA.getByLabel("Buscar por nombre de usuario").fill(bob.username!);
+      const searchDocument = await pageA.evaluate(() => performance.timeOrigin);
       await pageA.getByRole("button", { name: "Buscar" }).click();
       const bobRow = pageA.locator("li").filter({ hasText: `@${bob.username}` });
+      await expect(bobRow).toBeVisible();
+      expect(await pageA.evaluate(() => performance.timeOrigin)).toBe(searchDocument);
       await bobRow.getByRole("button", { name: "Añadir amigo" }).click();
       await expect(bobRow.getByText("Solicitud enviada")).toBeVisible({ timeout: 15_000 });
       expect(await pageA.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
       await pageB.goto("/amigos?tab=requests");
+      const requestsBadge = pageB.getByRole("navigation", { name: "Amigos", exact: true })
+        .getByRole("link", { name: /Solicitudes/ }).locator("span");
+      await expect(requestsBadge).toHaveText("1");
+      await pageB.goto("/amigos?tab=requests&offset=20");
+      await expect(pageB.getByText("No tienes solicitudes pendientes.")).toBeVisible();
+      await expect(requestsBadge).toHaveText("1");
+      await pageB.getByRole("link", { name: "Anterior" }).click();
       const request = pageB.locator("li").filter({ hasText: `@${alice.username}` });
       await request.getByRole("button", { name: "Aceptar" }).click();
       await expect(request).toHaveCount(0, { timeout: 15_000 });
+      await expect(requestsBadge).toHaveCount(0);
       await pageA.goto("/amigos?tab=friends");
       await pageB.goto("/amigos?tab=friends");
       await expect(pageA.locator("li").filter({ hasText: `@${bob.username}` })).toBeVisible();
@@ -54,6 +65,12 @@ test.describe("amistades", () => {
       await expect(friend).toHaveCount(0, { timeout: 15_000 });
       await pageA.reload();
       await expect(pageA.locator("li").filter({ hasText: `@${bob.username}` })).toHaveCount(0);
+
+      await pageA.goto(`/u/${bob.username}`);
+      await pageA.getByRole("button", { name: "Añadir amigo" }).click();
+      await expect(pageA.getByText("Solicitud enviada")).toBeVisible({ timeout: 15_000 });
+      await pageA.getByRole("button", { name: "Cancelar" }).click();
+      await expect(pageA.getByRole("button", { name: "Añadir amigo" })).toBeVisible({ timeout: 15_000 });
     } finally {
       await contextA.close();
       await contextB.close();

@@ -8,7 +8,7 @@ export type FriendshipPage = { people: FriendshipPerson[]; hasMore: boolean };
 
 export interface FriendshipRepository {
   getState(viewerId: string, targetId: string): Promise<FriendshipState>;
-  list(input: { viewerId: string; list: FriendshipList; query: string; offset: number; limit: number }): Promise<FriendshipPage>;
+  loadPage(input: { viewerId: string; listing?: { list: FriendshipList; query: string; offset: number; limit: number } }): Promise<{ incoming: number; page: FriendshipPage } | null>;
   countIncoming(viewerId: string): Promise<number>;
   /** Ejecuta únicamente una transición válida y de forma atómica, incluyendo la autorización por dirección. */
   mutate(viewerId: string, targetId: string, operation: FriendshipOperation): Promise<boolean>;
